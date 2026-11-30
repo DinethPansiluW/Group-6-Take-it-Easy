@@ -4,7 +4,7 @@ let orders = [
 ];
 
 const list = document.getElementById("ordersList");
-console.log(orders[0].name);
+
 
 
 function render() {
