@@ -1,7 +1,7 @@
 :root{
-  --bg-main:#f6f1e6;
+  --bg-main:#f5f4f1;
   --bg-card:#fffdf5;
-  --bg-profit:#c4c0b5;
+  --bg-profit:#fef3c7;
   --green:#208651;
   --green-dark:#14482e;
   --red-bg:#fdecea;
@@ -51,7 +51,7 @@ main{
     width:100%;
 }
 #searchInput{
-    max-width:230px;
+    max-width:570px;
 }
 #filterStatus{
     max-width:160px;
