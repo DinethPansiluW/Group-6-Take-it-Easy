@@ -1,5 +1,5 @@
 /* =====================================================================
-   Take it Easy — Admin  (Items · Couriers · Coupons)
+   Take it Easy.lk — Admin  (Items · Couriers · Coupons)
    Your Google Sheet Web App link lives in  config.js  (not here).
    ===================================================================== */
 const url = (typeof API_URL !== "undefined" ? API_URL : "").trim();
@@ -51,6 +51,13 @@ const IC = {
   ticket:'<path d="M3 6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-6Z"/><path d="M14 5v2M14 11v2M14 17v2"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   trend:'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  save:'<path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+  eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff:'<path d="M17.9 17.9A10.4 10.4 0 0 1 12 19C5.6 19 2 12 2 12a18 18 0 0 1 5.1-5.9M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22"/>',
+  weight:'<path d="M6 7h12l2 13H4L6 7Z"/><circle cx="12" cy="4.5" r="1.8"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2a3 2.2 0 0 0-5 0c0 3 5 1.6 5 4.6a3 2.2 0 0 1-5 0M12 6.5v11"/>',
   chat:'<path d="M21 12a8 8 0 0 1-11.7 7L3 21l2-5.2A8 8 0 1 1 21 12Z"/>',
   print:'<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
   dl:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
@@ -113,9 +120,9 @@ const LOW_STOCK = 5;
 //   d         the item being edited in the side panel   dirty  true = unsaved changes
 //   known     set of item IDs we already saw (to detect items added by someone else)
 //   fresh     IDs to highlight briefly                  timer  the auto-refresh clock
-const S = { pw: "", items: [], cats: [], tab: "items", q: "", cat: "All", d: null, dirty: false, saving: false, addingCat: false, managingCats: false,
+const S = { pw: "", items: [], cats: [], tab: "items", q: "", cat: "All", d: null, dirty: false, saving: false, addingCat: false,
             known: new Set(), fresh: new Set(), lastSync: null, refreshing: false, timer: null,
-            couriers: [], areas: [], coupons: [], orders: [], cTab: "areas", cpEdit: null, cBusy: 0 };   // couriers / coupons tabs (see sections 11 and 12)
+            couriers: [], rates: [], coupons: [], orders: [], cTab: "couriers", cFilter: "All", rFilter: "All", cpEdit: null, cBusy: 0 };   // couriers / coupons tabs (see sections 11 and 12)
 
 // Puts everything the Sheet returned into memory. Used after login and on every refresh.
 // Couriers/areas are skipped while you are typing in them or a save is running, so a refresh never wipes your edit.
@@ -124,7 +131,11 @@ const typingInView = () => { const a = document.activeElement; return !!a && a !
 // // items, saved categories, orders, couriers, areas and coupons.
 function applyData(a) {
   S.items = normItems(a.items || []); S.cats = catsFromConfig(a.config); S.orders = a.orders || [];
-  if (!S.cBusy && !(S.tab === "couriers" && typingInView())) { S.couriers = normCouriers(a.couriers); S.areas = normAreas(a.areas) }
+  S.cChanged = false;
+  if (!S.cBusy && !(S.tab === "couriers" && typingInView())) {
+    const before = JSON.stringify([S.couriers, S.rates]);
+    S.couriers = normCouriers(a.couriers); S.rates = normRates(a.areas); S.cChanged = before !== JSON.stringify([S.couriers, S.rates]);
+  }
   if (!S.cBusy) S.coupons = normCoupons(a.coupons);
 }
 
@@ -235,7 +246,7 @@ function vItems() {
 // until you press Save.
 function openEditor(id) {
   const it = id ? S.items.find(x => x.ID === id) : null;
-  S.addingCat = false; S.managingCats = false;
+  S.addingCat = false;
   S.d = it ? { isNew: false, ID: it.ID, Name: it.Name || "", Category: it.Category || "", Price: it.Price, Cost: it.Cost, Weight_g: it.Weight_g, Stock: it.Stock, Description: it.Description || "",
                 Images: [...it.Images], vars: varsOf(it).map(v => ({ name: v.name || "", price: v.price, cost: v.cost, qty: v.qty, weight: v.weight, image: v.image || "" })) }
           : { isNew: true, ID: "", Name: "", Category: S.cat !== "All" ? S.cat : "", Price: "", Cost: "", Weight_g: 350, Stock: 1, Description: "", Images: [], vars: [] };
@@ -291,7 +302,7 @@ const dirty = () => { S.dirty = true; const t = $("#dirtyTag"); if (t) t.classLi
 // Close the panel. If there are unsaved changes it asks first (unless force = true).
 function closeDrawer(force) {
   if (!force && S.d && S.dirty && !confirm("Discard unsaved changes?")) return false;
-  S.d = null; S.dirty = false; S.addingCat = false; S.managingCats = false; S.openId = null;
+  S.d = null; S.dirty = false; S.addingCat = false; S.openId = null;
   const dr = $("#drawer"); dr.classList.remove("on", "wide"); dr.setAttribute("aria-hidden", "true"); $("#scrim").classList.remove("on"); return true;
 }
 
@@ -303,30 +314,10 @@ function renderCat() {
   $("#catArea").innerHTML = `<select class="inp" id="catSel"><option value="">Select category…</option>
       ${cats.map(c => `<option value="${esc(c)}" ${c === d.Category ? "selected" : ""}>${esc(c)}</option>`).join("")}
       <option value="__new">＋ Add new category…</option></select>
-    <button type="button" class="linkbtn" data-act="catmanage" style="margin-top:6px">${ico("pencil")} ${S.managingCats ? "Hide" : "Edit / remove categories"}</button>
-    ${S.managingCats ? catManager() : ""}
     ${S.addingCat ? `<div class="newcat"><input class="inp" id="newCat" maxlength="40" placeholder="New category name"><button class="btn primary sm" data-act="catadd">Add</button><button class="btn sm" data-act="catcancel">Cancel</button></div>` : ""}`;
   if (S.addingCat) $("#newCat").focus();
 }
-// CATEGORY MANAGER: one row per category with its item count, a name box (Rename) and Remove.
-// Rename changes the category on every item that uses it. Remove keeps the items, they just become
-// "no category". Both are done by Code.gs so the Sheet stays correct.
-function catManager() {
-  const cats = allCats();
-  return `<div class="catmgr"><div class="meta" style="margin-bottom:8px">Rename or remove a category. This changes every item that uses it.</div>
-    ${cats.length ? cats.map((c, i) => `<div class="catrow"><input class="inp" id="catIn${i}" maxlength="40" value="${esc(c)}" aria-label="Category name">
-      <span class="meta">${S.items.filter(x => String(x.Category || "").trim() === c).length} item(s)</span>
-      <button type="button" class="btn sm" data-act="catrename" data-i="${i}">${ico("check")} Rename</button>
-      <button type="button" class="btn sm danger" data-act="catdel" data-i="${i}">${ico("trash")} Remove</button></div>`).join("") : '<p class="meta">No categories yet.</p>'}</div>`;
-}
-// renameCategory(): reads the new name typed in row i, asks to confirm a merge if the name exists, then renames it everywhere.
-// renameCategory(i): rename from the manager inside the item editor (reads the typed name in row i).
-async function renameCategory(i) {
-  const old = allCats()[i], to = ($("#catIn" + i).value || "").trim().replace(/\s+/g, " ");
-  if (to === old) return toast("Same name — nothing to change");
-  await renameCategoryTo(old, to);
-}
-// renameCategoryTo(): renames category "old" to "to" on every item (asks first if it would merge into another one).
+// renameCategoryTo(): renames a category everywhere (every item that uses it + the saved category list). Used by the pencil on the Items page chips.
 async function renameCategoryTo(old, to) {
   to = String(to || "").replace(/\s+/g, " ").trim().slice(0, 40);
   if (!to) return toast("Type a category name", "err");
@@ -335,8 +326,6 @@ async function renameCategoryTo(old, to) {
   if (merge && !(await confirmBox("Merge into “" + to + "”?", "“" + to + "” already exists. Items from “" + old + "” will move into it.", "Merge"))) return;
   await catApi({ action: "renameCategory", from: old, to }, old, to, "Category renamed");
 }
-// deleteCategory(i): remove from the manager inside the item editor.
-async function deleteCategory(i) { return removeCategory(allCats()[i]) }
 // removeCategory(): asks for confirmation, then removes the category. Items are kept, they just become uncategorised.
 async function removeCategory(name) {
   if (!name) return;
@@ -484,9 +473,6 @@ function itemAction(a, el) {
   if (!d) return false;
   if (a === "catadd") addCategory();
   else if (a === "catcancel") { S.addingCat = false; renderCat() }
-  else if (a === "catmanage") { S.managingCats = !S.managingCats; renderCat() }
-  else if (a === "catrename") renameCategory(i);
-  else if (a === "catdel") deleteCategory(i);
   else if (a === "addurl") addUrl();
   else if (a === "delimg") { d.Images.splice(i, 1); dirty(); renderThumbs() }
   else if (a === "main") { const [m] = d.Images.splice(i, 1); d.Images.unshift(m); dirty(); renderThumbs() }
@@ -583,11 +569,11 @@ async function syncNow(manual = false) {
     newOrders.forEach(o => S.newIds.add(o.OrderID));
     if (added.length) { S.fresh = new Set(added); setTimeout(() => S.fresh.clear(), 3000) }
     if (S.tab === "items" && document.activeElement !== $("#iq")) render();
-    else if (S.tab === "couriers" && !S.cBusy && !typingInView()) render();
+    else if (S.tab === "couriers" && S.cChanged && !S.cBusy && !typingInView()) { render(); if (S.cTab === "districts") updateExample() }
     else if (S.tab === "coupons") renderCpGrid();
     else if ((S.tab === "orders" || S.tab === "income") && !typingInView() && document.activeElement !== $("#oq")) { render(); if (S.openId && !$("#drawer").contains(document.activeElement)) openOrder(S.openId, true) }
     else renderNav();
-    if (S.d && $("#catSel") && !S.addingCat && !S.managingCats && !S.cBusy) renderCat();
+    if (S.d && $("#catSel") && !S.addingCat && !S.cBusy) renderCat();
     markSynced(); setConn("ok");
     if (added.length) toast(added.length === 1 ? "New item " + added[0] + " was added" : added.length + " new items were added");
     else if (newOrders.length) toast(newOrders.length === 1 ? `New order ${newOrders[0].OrderID} from ${newOrders[0].CustomerName}` : `${newOrders.length} new orders arrived`);
@@ -657,34 +643,30 @@ $("#logoutBtn").addEventListener("click", () => { if (S.d && S.dirty && !confirm
 })();
 
 /* =====================================================================
-   11) COURIERS TAB  (Areas + Companies)  —  sheet tabs: Couriers · Areas
-   Everything on this page comes from the Google Sheet. Orders are read only (for stats).
+   11) COURIERS TAB  —  Courier Management + District Management
+   Sheet tabs:  Couriers  (Name · TrackingURL · Status, plus any other columns you already have)
+                Areas     (AreaName · CourierName · Price1Kg · BaseKg · ExtraPerKg)  = one row per courier + district
+   Delivery cost of a parcel = Price1Kg  +  (kg above BaseKg, rounded UP)  x  ExtraPerKg
+   Everything on this page comes from the Google Sheet. Other columns of a row are kept when it is saved.
    ===================================================================== */
-const pct = v => Math.min(100, Math.max(0, num(v)));
+const DISTRICTS = ["Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo", "Galle", "Gampaha", "Hambantota", "Jaffna", "Kalutara", "Kandy", "Kegalle", "Kilinochchi",
+  "Kurunegala", "Mannar", "Matale", "Matara", "Monaragala", "Mullaitivu", "Nuwara Eliya", "Polonnaruwa", "Puttalam", "Ratnapura", "Trincomalee", "Vavuniya"];
+const courierOn = c => String(c.Status == null || c.Status === "" ? "Active" : c.Status).toLowerCase() !== "inactive";
+const rateCost = (price, base, extra, kg) => num(price) + Math.max(0, Math.ceil(kg - num(base))) * num(extra);
 
-/* ---------- normalisers (Sheet rows -> clean objects) ---------- */
+/* ---------- normalisers (Sheet rows -> clean objects; unknown columns are kept) ---------- */
 function normCouriers(rows) {
-  return (rows || []).filter(r => r && r.Name).map(r => ({
-    Name: String(r.Name), AdditionalCostKg: num(r.AdditionalCostKg), TrackingURL: String(r.TrackingURL || ""),
-    COD_Fee: num(r.COD_Fee), Success1Day: num(r.Success1Day), Success3Day: num(r.Success3Day), Success1Week: num(r.Success1Week)
-  }));
+  return (rows || []).filter(r => r && r.Name).map(r => Object.assign({}, r, { Name: String(r.Name).trim(), TrackingURL: String(r.TrackingURL || "").trim(), Status: courierOn(r) ? "Active" : "Inactive" }));
 }
-// normAreas(): cleans the Areas rows from the Sheet (Prices text -> object of courier prices) and sorts by position.
-function normAreas(rows) {
-  return (rows || []).filter(r => r && r.Name).map(r => {
-    let p = r.Prices;
-    if (typeof p === "string") { try { p = JSON.parse(p) } catch (e) { p = {} } }
-    return { Pos: num(r.Pos), Name: String(r.Name), Prices: (p && typeof p === "object" && !Array.isArray(p)) ? p : {} };
-  }).sort((a, b) => a.Pos - b.Pos);
+function normRates(rows) {
+  return (rows || []).filter(r => r && r.AreaName && r.CourierName).map(r => Object.assign({}, r, {
+    AreaName: String(r.AreaName).trim(), CourierName: String(r.CourierName).trim(), Price1Kg: num(r.Price1Kg), BaseKg: num(r.BaseKg) > 0 ? num(r.BaseKg) : 1, ExtraPerKg: num(r.ExtraPerKg) }));
 }
 
 /* ---------- saving ---------- */
 // The Sheet tab is replaced with our list. S.cBusy stops the 30-second auto-refresh from
 // overwriting the list while a save is still travelling.
-function tableRows(t) {
-  if (t === "couriers") return S.couriers.map(c => ({ Name: c.Name, AdditionalCostKg: c.AdditionalCostKg, TrackingURL: c.TrackingURL, COD_Fee: c.COD_Fee, Success1Day: c.Success1Day, Success3Day: c.Success3Day, Success1Week: c.Success1Week }));
-  return S.areas.map(a => ({ Pos: a.Pos, Name: a.Name, Prices: JSON.stringify(a.Prices) }));
-}
+const tableRows = t => (t === "couriers" ? S.couriers : S.rates).map(x => Object.assign({}, x));
 // saveTbl(): saves one or more tables (couriers / areas) to the Google Sheet and shows "Saved" or an error.
 async function saveTbl(...tables) {
   S.cBusy++;
@@ -693,167 +675,160 @@ async function saveTbl(...tables) {
   finally { S.cBusy-- }
 }
 
-/* ---------- small form dialog (edit area) ---------- */
+/* ---------- small form dialog (inputs + drop-downs) ---------- */
 function formDialog(title, fields, ok = "Save") {
   return new Promise(res => {
     const d = document.createElement("div"); d.className = "dialog";
-    d.innerHTML = `<form class="box"><h4>${esc(title)}</h4><div class="dform">${fields.map((f, i) =>
-      `<div class="field"><label>${esc(f.label)}</label><input class="inp" name="f${i}" type="${f.type || "text"}" ${f.min != null ? `min="${f.min}"` : ""} value="${esc(f.value)}"></div>`).join("")}</div>
+    d.innerHTML = `<form class="box"><h4>${esc(title)}</h4><div class="dform">${fields.map((f, i) => `<div class="field"><label>${esc(f.label)}</label>${f.type === "select"
+      ? `<select class="inp" name="f${i}">${f.options.map(o => `<option ${o === f.value ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+      : `<input class="inp" name="f${i}" type="${f.type || "text"}" ${f.min != null ? `min="${f.min}"` : ""} ${f.step ? `step="${f.step}"` : ""} value="${esc(f.value)}">`}</div>`).join("")}</div>
       <div class="acts"><button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn primary">${esc(ok)}</button></div></form>`;
     d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-cancel]")) { d.remove(); res(null) } });
     d.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const f = e.target; const v = fields.map((_, i) => f.elements["f" + i].value.trim()); d.remove(); res(v) });
-    document.body.appendChild(d); d.querySelector("input").focus();
+    document.body.appendChild(d); d.querySelector("input,select").focus();
   });
 }
 
 /* ---------- page ---------- */
 function vCouriers() {
   const on = S.cTab, tab = (id, ic, l) => `<button class="subtab ${on === id ? "on" : ""}" data-cx="ctab" data-val="${id}">${ico(ic)}${l}</button>`;
-  return `<div class="subtabs">${tab("areas", "pin", "Areas")}${tab("companies", "truck", "Companies")}</div>` + (on === "areas" ? paneAreas() : paneCompanies());
+  return `<div class="subtabs">${tab("couriers", "truck", "Courier Management")}${tab("districts", "pin", "District Management")}</div>` + (on === "couriers" ? paneCouriers() : paneDistricts());
 }
 
-// paneAreas(): builds the "Courier Prices & Delivery Areas" table (one row per area, one price box per courier).
-function paneAreas() {
-  const cs = S.couriers;
+// COURIER MANAGEMENT: add form + list (with Show All / Active / Inactive filter)
+function paneCouriers() {
+  const f = S.cFilter, list = S.couriers.map((c, i) => ({ c, i })).filter(x => f === "All" || (f === "Active") === courierOn(x.c));
+  const rows = list.map(({ c, i }, n) => `<tr class="${courierOn(c) ? "" : "off"}">
+      <td class="mono">${n + 1}</td>
+      <td><div class="cname"><span class="av">${esc(c.Name.charAt(0).toUpperCase())}</span><b>${esc(c.Name)}</b></div></td>
+      <td>${c.TrackingURL ? `<a class="lnk" href="${esc(c.TrackingURL)}" target="_blank" rel="noopener">${esc(c.TrackingURL)}</a>` : `<span class="muted">—</span>`}</td>
+      <td><span class="status ${courierOn(c) ? "s-active" : "s-disabled"}"><i></i>${courierOn(c) ? "Active" : "Inactive"}</span></td>
+      <td class="acts-td"><button class="ab edit" data-cx="editcourier" data-i="${i}" title="Edit" aria-label="Edit ${esc(c.Name)}">${ico("edit")}</button>
+        <button class="ab del" data-cx="delcourier" data-i="${i}" title="Delete" aria-label="Delete ${esc(c.Name)}">${ico("trash")}</button>
+        <button class="ab eye" data-cx="togglecourier" data-i="${i}" title="${courierOn(c) ? "Set inactive" : "Set active"}" aria-label="Toggle ${esc(c.Name)} active">${ico(courierOn(c) ? "eye" : "eyeoff")}</button></td></tr>`).join("");
   return `<section class="glass panel">
-    <h3>${ico("pin")}Manage Courier Prices &amp; Delivery Areas</h3>
-    <p class="meta lead">Add delivery areas with a position number and set the 1st kg price for each courier. <b>If price = 0, that courier does NOT deliver to that area.</b></p>
-    <form class="addbox" data-cxform="addarea" autocomplete="off">
-      <h4>${ico("plus")}Add New Delivery Area</h4>
-      <div class="fgrid g-area">
-        <div class="field"><label>Position Number *</label><input class="inp" name="pos" type="number" min="1" step="1" placeholder="e.g. 1, 2, 3" value="${S.areas.reduce((m, a) => Math.max(m, a.Pos), 0) + 1}" required></div>
-        <div class="field"><label>Area Name *</label><input class="inp" name="name" placeholder="e.g. Colombo 1-15, Gampaha, Kandy" required></div>
-      </div>
-      <button class="btn primary" type="submit">${ico("plus")}Add Area &amp; Generate Courier Prices</button>
-      ${cs.length ? "" : `<p class="meta hint">No courier companies yet – add them in the <b>Companies</b> tab so price columns appear here.</p>`}
-    </form>
-    <h3 class="sub-h">Delivery Areas &amp; Courier Prices Matrix</h3>
-    <div class="tbl-wrap matrix"><table>
-      <thead><tr><th>Pos</th><th>Area Name</th>${cs.map(c => `<th>${esc(c.Name)} <small>(1st KG LKR)</small></th>`).join("")}<th>Action</th></tr></thead>
-      <tbody>${S.areas.map((a, ai) => `<tr><td class="mono"><b>${esc(a.Pos)}</b></td><td><b>${esc(a.Name)}</b></td>
-        ${cs.map((c, ci) => { const v = num(a.Prices[c.Name]); return `<td><input class="inp price ${v === 0 ? "zero" : ""}" type="number" min="0" step="1" value="${v}" data-ap="${ai}" data-ac="${ci}" aria-label="${esc(c.Name + " price for " + a.Name)}"></td>` }).join("")}
-        <td class="acts-td"><button class="btn sm" data-cx="editarea" data-i="${ai}">${ico("edit")}Edit</button> <button class="btn sm danger" data-cx="delarea" data-i="${ai}">${ico("trash")}Delete</button></td></tr>`).join("")}</tbody>
-    </table></div>
-    ${S.areas.length ? "" : `<p class="meta empty-note">No delivery areas yet.</p>`}
-    <p class="meta foot">Prices are saved automatically when you leave a field. Price <b>0</b> = courier will not deliver to that location.</p>
-  </section>`;
+      <h3>${ico("plus")}Add New Courier</h3>
+      <form class="addbox courier-form" data-cxform="addcourier" autocomplete="off">
+        <div class="field"><label>Courier Name *</label><div class="inwrap">${ico("truck")}<input name="name" maxlength="40" placeholder="e.g. Lanka Post" required></div></div>
+        <div class="field"><label>Tracking URL (Optional)</label><div class="inwrap">${ico("link")}<input name="track" type="url" placeholder="e.g. https://www.lankapost.lk"></div></div>
+        <div class="field"><label>Status</label><label class="switch"><input type="checkbox" name="active" data-cxsw checked><i></i><span>Active</span></label></div>
+        <button class="btn primary" type="submit">${ico("save")}Save Courier</button>
+      </form>
+    </section>
+    <section class="glass panel">
+      <div class="phead"><h3>${ico("list")}Courier List</h3>
+        <select class="inp slim" data-cxf="cFilter" aria-label="Filter couriers">${["All", "Active", "Inactive"].map(o => `<option value="${o}" ${f === o ? "selected" : ""}>${o === "All" ? "Show All" : o}</option>`).join("")}</select></div>
+      <div class="tbl-wrap"><table class="ctable">
+        <thead><tr><th>#</th><th>Courier Name</th><th>Tracking URL</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="5" class="muted" style="text-align:center;padding:30px">${S.couriers.length ? "No couriers match this filter." : "No couriers yet — add your first courier above."}</td></tr>`}</tbody>
+      </table></div>
+    </section>`;
 }
 
-// paneCompanies(): builds the "Courier Company Manager" panel (add form + one card per courier company).
-function paneCompanies() {
-  return `<section class="glass panel">
-    <h3>${ico("gear")}Courier Company Manager</h3>
-    <p class="meta lead">Add and manage courier companies: tracking link, extra kg cost, COD fee and delivery success rates.</p>
-    <form class="addbox" data-cxform="addcourier" autocomplete="off">
-      <div class="fgrid g-4">
-        <div class="field"><label>Company Name *</label><input class="inp" name="name" placeholder="e.g. Koombiyo, Daraz, SL Post" required></div>
-        <div class="field"><label>Additional Cost / Extra KG (LKR)</label><input class="inp" name="extra" type="number" min="0" placeholder="e.g. 100"></div>
-        <div class="field"><label>Tracking Link Base</label><input class="inp" name="track" type="url" placeholder="https://tracking.lk?id="></div>
-        <div class="field"><label>COD Extra Fee (Default 0)</label><input class="inp" name="cod" type="number" min="0" value="0"></div>
-      </div>
-      <div class="fgrid g-3">
-        <div class="field"><label>1 Day Success Rate (%)</label><input class="inp" name="s1" type="number" min="0" max="100" placeholder="e.g. 80"></div>
-        <div class="field"><label>3 Day Success Rate (%)</label><input class="inp" name="s3" type="number" min="0" max="100" placeholder="e.g. 90"></div>
-        <div class="field"><label>1 Week Success Rate (%)</label><input class="inp" name="s7" type="number" min="0" max="100" placeholder="e.g. 98"></div>
-      </div>
-      <button class="btn primary" type="submit">${ico("plus")}Add Courier Company</button>
-    </form>
-    <h3 class="sub-h">Configured Courier Companies</h3>
-    <div id="courierList">${S.couriers.map((c, ci) => courierCard(c, ci)).join("")}</div>
-    ${S.couriers.length ? "" : `<div class="empty compact">${ico("truck")}<div><b>No courier companies yet</b></div></div>`}
-    <p class="meta foot">* Success rate = percentage of parcels delivered successfully within that time (1 day / 3 days / 1 week). Everything is saved automatically.</p>
-  </section>`;
+// DISTRICT MANAGEMENT: connect a courier to a district with its prices + the list of all connections
+function paneDistricts() {
+  const active = S.couriers.filter(courierOn), extra = [...new Set(S.rates.map(r => r.AreaName))].filter(a => !DISTRICTS.includes(a)).sort();
+  const f = S.rFilter, list = S.rates.map((r, i) => ({ r, i })).filter(x => f === "All" || x.r.CourierName === f)
+    .sort((a, b) => a.r.CourierName.localeCompare(b.r.CourierName) || a.r.AreaName.localeCompare(b.r.AreaName));
+  const rows = list.map(({ r, i }) => `<tr><td><b>${esc(r.CourierName)}</b></td><td>${esc(r.AreaName)}</td><td>${r.BaseKg} kg</td><td>${money(r.Price1Kg)}</td><td>${money(r.ExtraPerKg)}</td>
+      <td class="acts-td"><button class="ab edit" data-cx="editrate" data-i="${i}" title="Edit" aria-label="Edit rate">${ico("edit")}</button>
+        <button class="ab del" data-cx="delrate" data-i="${i}" title="Delete" aria-label="Delete rate">${ico("trash")}</button></td></tr>`).join("");
+  return `<div class="dgrid">
+    <section class="glass panel">
+      <h3>${ico("pin")}Connect Courier to District</h3>
+      <form class="addbox" data-cxform="connect" autocomplete="off">
+        <div class="fgrid g-2">
+          <div class="field"><label>Courier Service *</label><div class="inwrap">${ico("truck")}<select name="courier" required>${active.length ? active.map(c => `<option>${esc(c.Name)}</option>`).join("") : '<option value="">— add an active courier first —</option>'}</select></div></div>
+          <div class="field"><label>District *</label><div class="inwrap">${ico("pin")}<select name="district" required>${DISTRICTS.concat(extra).map(d => `<option>${esc(d)}</option>`).join("")}</select></div></div>
+        </div>
+        <div class="fgrid g-3">
+          <div class="field"><label>Base Weight (KG)</label><div class="inwrap">${ico("weight")}<input name="base" type="number" min="0.1" step="any" value="1"></div></div>
+          <div class="field"><label>1KG Price (Rs.) *</label><div class="inwrap">${ico("coin")}<input name="price" type="number" min="0" step="any" placeholder="e.g. 300" required></div></div>
+          <div class="field"><label>Extra Price per KG (Rs.)</label><div class="inwrap">${ico("coin")}<input name="extra" type="number" min="0" step="any" value="0"></div></div>
+        </div>
+        <div class="exbox" id="exBox"></div>
+        <button class="btn primary" type="submit">${ico("link")}Connect District</button>
+      </form>
+    </section>
+    <section class="glass panel">
+      <div class="phead"><h3>${ico("list")}District Rates</h3>
+        <select class="inp slim" data-cxf="rFilter" aria-label="Filter by courier"><option value="All">All couriers</option>${S.couriers.map(c => `<option ${f === c.Name ? "selected" : ""}>${esc(c.Name)}</option>`).join("")}</select></div>
+      <div class="tbl-wrap"><table class="ctable">
+        <thead><tr><th>Courier</th><th>District</th><th>Base</th><th>1KG Price</th><th>Extra / KG</th><th>Actions</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">${S.rates.length ? "No rates for this courier." : "No districts connected yet."}</td></tr>`}</tbody>
+      </table></div>
+    </section></div>`;
 }
-
-// courierCard(): builds the card for one courier company: tracking link, extra kg cost, COD fee, success rates and real delivered/failed stats from orders.
-function courierCard(c, ci) {
-  const os = S.orders.filter(o => o.CourierName === c.Name);
-  const del = os.filter(o => o.Status === "Delivered").length, failed = os.filter(o => o.Status === "Delivery Failed").length;
-  const real = (del + failed) ? Math.round(del / (del + failed) * 100) + "%" : "—";
-  const rate = (label, f) => `<div class="field"><label>${label}</label><div class="rate-in"><input class="inp" type="number" min="0" max="100" data-cf="${f}" data-ci="${ci}" data-rate value="${c[f]}"><span>%</span></div><div class="meter"><span style="width:${pct(c[f])}%"></span></div></div>`;
-  return `<article class="ccard">
-    <div class="chead"><h4><span class="ic">${ico("truck")}</span>${esc(c.Name)}</h4>
-      <span class="meta">${os.length} orders · ${del} delivered · ${failed} failed · real success <b>${real}</b></span>
-      <button class="btn sm danger" data-cx="delcourier" data-i="${ci}">${ico("trash")}Remove</button></div>
-    <div class="fgrid g-3">
-      <div class="field"><label>Tracking Link Base</label><input class="inp" type="url" data-cf="TrackingURL" data-ci="${ci}" value="${esc(c.TrackingURL)}" placeholder="https://tracking.lk?id="></div>
-      <div class="field"><label>Extra Cost / KG (LKR)</label><input class="inp" type="number" min="0" data-cf="AdditionalCostKg" data-ci="${ci}" value="${c.AdditionalCostKg}"></div>
-      <div class="field"><label>COD Extra Fee (LKR)</label><input class="inp" type="number" min="0" data-cf="COD_Fee" data-ci="${ci}" value="${c.COD_Fee}"></div>
-    </div>
-    <div class="perf-h">${ico("trend")}Delivery success rates</div>
-    <div class="fgrid g-3">${rate("1 Day Success Rate (%)", "Success1Day")}${rate("3 Day Success Rate (%)", "Success3Day")}${rate("1 Week Success Rate (%)", "Success1Week")}</div>
-  </article>`;
+// The yellow "Example Calculation" box: 1 / 2 / 3 KG with the numbers typed in the form
+function updateExample() {
+  const f = document.querySelector('[data-cxform="connect"]'), box = $("#exBox"); if (!f || !box) return;
+  const e = f.elements, price = e.price.value, base = num(e.base.value) || 1, extra = num(e.extra.value);
+  box.innerHTML = `<div class="exh">${ico("alert")}<b>Example Calculation</b></div>` + (price === "" ? `<div class="meta">Type the 1KG price to see the delivery cost for 1, 2 and 3 KG.</div>`
+    : [1, 2, 3].map(kg => `<div class="exr"><span>${kg} KG</span><b>= Rs. ${Math.round(rateCost(price, base, extra, kg)).toLocaleString("en-US")}</b></div>`).join(""));
 }
 
 /* ---------- actions ---------- */
-async function addArea(f) {
-  const e = f.elements, pos = Math.floor(num(e.pos.value)), name = e.name.value.trim();
-  if (pos < 1) return toast("Position must be 1 or more", "err");
-  if (!name) return toast("Area name is required", "err");
-  if (S.areas.some(a => a.Pos === pos)) return toast("Position " + pos + " is already used", "err");
-  if (S.areas.some(a => a.Name.toLowerCase() === name.toLowerCase())) return toast("That area already exists", "err");
-  const prices = {}; S.couriers.forEach(c => prices[c.Name] = 0);
-  S.areas.push({ Pos: pos, Name: name, Prices: prices }); S.areas.sort((a, b) => a.Pos - b.Pos);
-  if (await saveTbl("areas")) render();
-}
-// addCourier(): reads the "add courier" form, checks the name is new, adds it and saves.
 async function addCourier(f) {
-  const e = f.elements, name = e.name.value.trim();
-  if (!name) return toast("Company name is required", "err");
-  if (S.couriers.some(c => c.Name.toLowerCase() === name.toLowerCase())) return toast("That company already exists", "err");
-  S.couriers.push({ Name: name, AdditionalCostKg: Math.max(0, num(e.extra.value)), TrackingURL: e.track.value.trim(), COD_Fee: Math.max(0, num(e.cod.value)),
-    Success1Day: pct(e.s1.value), Success3Day: pct(e.s3.value), Success1Week: pct(e.s7.value) });
-  S.areas.forEach(a => a.Prices[name] = 0);
-  if (await saveTbl("couriers", "areas")) render();
+  const e = f.elements, name = e.name.value.trim().replace(/\s+/g, " ");
+  if (!name) return toast("Courier name is required", "err");
+  if (S.couriers.some(c => c.Name.toLowerCase() === name.toLowerCase())) return toast("That courier already exists", "err");
+  S.couriers.push({ Name: name, TrackingURL: e.track.value.trim(), Status: e.active.checked ? "Active" : "Inactive" });
+  if (await saveTbl("couriers")) render(); else S.couriers.pop();
 }
-// editArea(): opens a small dialog to change an area's position number and name, then saves.
-async function editArea(i) {
-  const ar = S.areas[i];
-  const v = await formDialog("Edit delivery area", [{ label: "Position Number", type: "number", min: 1, value: ar.Pos }, { label: "Area Name", value: ar.Name }]); if (!v) return;
-  const pos = Math.floor(num(v[0])), name = v[1];
-  if (pos < 1 || !name) return toast("Position and name are required", "err");
-  if (S.areas.some((x, k) => k !== i && x.Pos === pos)) return toast("Position " + pos + " is already used", "err");
-  if (S.areas.some((x, k) => k !== i && x.Name.toLowerCase() === name.toLowerCase())) return toast("That area already exists", "err");
-  ar.Pos = pos; ar.Name = name; S.areas.sort((x, y) => x.Pos - y.Pos); await saveTbl("areas"); render();
+async function editCourier(i) {
+  const c = S.couriers[i], v = await formDialog("Edit courier", [{ label: "Courier name", value: c.Name }, { label: "Tracking URL (optional)", type: "url", value: c.TrackingURL }, { label: "Status", type: "select", options: ["Active", "Inactive"], value: courierOn(c) ? "Active" : "Inactive" }]);
+  if (!v) return;
+  const name = v[0].replace(/\s+/g, " ");
+  if (!name) return toast("Courier name is required", "err");
+  if (S.couriers.some((x, k) => k !== i && x.Name.toLowerCase() === name.toLowerCase())) return toast("That courier already exists", "err");
+  const old = c.Name; c.Name = name; c.TrackingURL = v[1]; c.Status = v[2];
+  S.rates.forEach(r => { if (r.CourierName === old) r.CourierName = name });                  // the district rates follow the new name
+  await saveTbl(...(old === name ? ["couriers"] : ["couriers", "areas"])); render();
 }
-// deleteArea(): asks for confirmation, removes the delivery area (and its prices) and saves.
-async function deleteArea(i) {
-  const ar = S.areas[i]; if (!(await confirmBox("Delete area " + ar.Name + "?", "Its courier prices will be removed too."))) return;
-  S.areas.splice(i, 1); await saveTbl("areas"); render();
-}
-// deleteCourier(): asks for confirmation, removes the courier and its price in every area, then saves. Old orders keep the name.
+async function toggleCourier(i) { const c = S.couriers[i]; c.Status = courierOn(c) ? "Inactive" : "Active"; await saveTbl("couriers"); render() }
 async function deleteCourier(i) {
-  const c = S.couriers[i]; if (!(await confirmBox("Remove " + c.Name + "?", "The company and its prices in every area will be deleted. Old orders keep their courier name."))) return;
-  S.couriers.splice(i, 1); S.areas.forEach(a => delete a.Prices[c.Name]); await saveTbl("couriers", "areas"); render();
+  const c = S.couriers[i], n = S.rates.filter(r => r.CourierName === c.Name).length;
+  if (!(await confirmBox("Delete " + c.Name + "?", n ? "Its " + n + " district rate(s) will be deleted too. Old orders keep their courier name." : "Old orders keep their courier name."))) return;
+  S.couriers.splice(i, 1); S.rates = S.rates.filter(r => r.CourierName !== c.Name); await saveTbl("couriers", "areas"); render();
+}
+async function connectDistrict(f) {
+  const e = f.elements, courier = e.courier.value, area = e.district.value, price = num(e.price.value), base = num(e.base.value) || 1, extra = Math.max(0, num(e.extra.value));
+  if (!courier) return toast("Add an active courier first (Courier Management tab)", "err");
+  if (e.price.value === "" || price < 0) return toast("Enter the 1KG price", "err");
+  if (S.rates.some(r => r.CourierName === courier && r.AreaName.toLowerCase() === area.toLowerCase())) return toast(courier + " is already connected to " + area + " — edit it in the table", "err");
+  S.rates.push({ AreaName: area, CourierName: courier, Price1Kg: price, BaseKg: base, ExtraPerKg: extra });
+  if (await saveTbl("areas")) { toast(courier + " → " + area + " connected"); S.rFilter = "All"; render() } else S.rates.pop();
+}
+async function editRate(i) {
+  const r = S.rates[i], v = await formDialog(r.CourierName + " → " + r.AreaName, [{ label: "Base weight (KG)", type: "number", min: 0.1, step: "any", value: r.BaseKg }, { label: "1KG price (Rs.)", type: "number", min: 0, step: "any", value: r.Price1Kg }, { label: "Extra price per KG (Rs.)", type: "number", min: 0, step: "any", value: r.ExtraPerKg }]);
+  if (!v) return;
+  r.BaseKg = num(v[0]) || 1; r.Price1Kg = Math.max(0, num(v[1])); r.ExtraPerKg = Math.max(0, num(v[2])); await saveTbl("areas"); render();
+}
+async function deleteRate(i) {
+  const r = S.rates[i]; if (!(await confirmBox("Delete this rate?", r.CourierName + " → " + r.AreaName + " will be removed."))) return;
+  S.rates.splice(i, 1); await saveTbl("areas"); render();
 }
 
-/* ---------- events (only react to data-cx / data-ap / data-cf, so Items is untouched) ---------- */
+/* ---------- events (only react to data-cx…, so Items is untouched) ---------- */
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-cx]"); if (!b || S.tab !== "couriers") return;
   const a = b.dataset.cx, i = Number(b.dataset.i);
-  if (a === "ctab") { S.cTab = b.dataset.val; render() }
-  else if (a === "editarea") editArea(i);
-  else if (a === "delarea") deleteArea(i);
+  if (a === "ctab") { S.cTab = b.dataset.val; render(); if (S.cTab === "districts") updateExample() }
+  else if (a === "editcourier") editCourier(i);
+  else if (a === "togglecourier") toggleCourier(i);
   else if (a === "delcourier") deleteCourier(i);
+  else if (a === "editrate") editRate(i);
+  else if (a === "delrate") deleteRate(i);
 });
 document.addEventListener("submit", e => {
   const f = e.target.closest("[data-cxform]"); if (!f || S.tab !== "couriers") return; e.preventDefault();
-  if (f.dataset.cxform === "addarea") addArea(f); else if (f.dataset.cxform === "addcourier") addCourier(f);
+  if (f.dataset.cxform === "addcourier") addCourier(f); else if (f.dataset.cxform === "connect") connectDistrict(f);
 });
-document.addEventListener("input", e => {
-  const t = e.target, d = t.dataset;
-  if (d.ap !== undefined) { const a = S.areas[+d.ap], c = S.couriers[+d.ac]; if (!a || !c) return; a.Prices[c.Name] = Math.max(0, num(t.value)); t.classList.toggle("zero", num(t.value) === 0); return }
-  if (d.cf !== undefined) {
-    const c = S.couriers[+d.ci]; if (!c) return;
-    if (d.cf === "TrackingURL") { c.TrackingURL = t.value; return }
-    const v = d.rate !== undefined ? pct(t.value) : Math.max(0, num(t.value)); c[d.cf] = v;
-    const bar = t.closest(".field").querySelector(".meter span"); if (bar) bar.style.width = v + "%";
-  }
-});
+document.addEventListener("input", e => { if (S.tab === "couriers" && e.target.closest('[data-cxform="connect"]')) updateExample() });
 document.addEventListener("change", e => {
-  const t = e.target, d = t.dataset;
-  if (d.ap !== undefined) return void saveTbl("areas");
-  if (d.cf !== undefined) { if (d.rate !== undefined) t.value = pct(t.value); return void saveTbl("couriers") }
+  const t = e.target; if (S.tab !== "couriers") return;
+  if (t.dataset.cxf) { S[t.dataset.cxf] = t.value; render(); if (S.cTab === "districts") updateExample(); return }
+  if (t.dataset.cxsw !== undefined) t.parentElement.querySelector("span").textContent = t.checked ? "Active" : "Inactive";
 });
 
 /* =====================================================================
