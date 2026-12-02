@@ -340,16 +340,20 @@ async function chipAction(kind, name) {
     await renameCategoryTo(name, v[0]);
   } else if (kind === "del") await removeCategory(name);
 }
-async function catApi(payload, from, to, okMsg) {
-  S.cBusy++;
-  try {
-    const res = await api(Object.assign({ password: S.pw }, payload));
-    S.items = normItems(res.items || S.items); S.cats = res.cats || S.cats; S.known = new Set(S.items.map(x => x.ID)); markSynced();
-    if (S.d && S.d.Category === from) S.d.Category = to;                       // the item being edited follows the change
-    if (S.cat === from) S.cat = to || "All";
-    toast(okMsg); render(); if (S.d) renderCat();
-  } catch (e) { toast(/Unknown action/i.test(e.message) ? "Code.gs on Google is old — paste the new Code.gs and Deploy > Manage deployments > New version" : e.message, "err") }
-  finally { S.cBusy-- }
+function catApi(payload, from, to, okMsg) {
+  // 1) change the page at once (same rule as Code.gs: merging into an existing category keeps ITS spelling)
+  const low = x => String(x).toLowerCase(), list = allCats(), same = list.find(c => c !== from && low(c) === low(to));
+  if (same) to = same;
+  S.items.forEach(x => { if (String(x.Category || "").trim() === from) x.Category = to });
+  const seen = new Set(); S.cats = list.map(c => c === from ? to : c).filter(c => c && !seen.has(low(c)) && seen.add(low(c)));
+  if (S.d && S.d.Category === from) S.d.Category = to;                         // the item being edited follows the change
+  if (S.cat === from) S.cat = to || "All";
+  toast(okMsg); render(); if (S.d) renderCat();
+  // 2) save in the background; the server's answer is only used to confirm
+  return queueSave(async () => {
+    try { await api(Object.assign({ password: S.pw }, payload)) }
+    catch (e) { throw new Error(/Unknown action/i.test(e.message) ? "Code.gs on Google is old — paste the new Code.gs and Deploy > Manage deployments > New version" : e.message) }
+  });
 }
 // Adds a new category:
 //  1) if it already exists (any capital/small letters) -> just select it
@@ -668,12 +672,16 @@ function normRates(rows) {
 // overwriting the list while a save is still travelling.
 const tableRows = t => (t === "couriers" ? S.couriers : S.rates).map(x => Object.assign({}, x));
 // saveTbl(): saves one or more tables (couriers / areas) to the Google Sheet and shows "Saved" or an error.
-async function saveTbl(...tables) {
+// The page updates FIRST (instant), then the save runs in the background. Saves run one after another
+// (never in parallel) and always send the newest list. If a save fails, an error shows and the page reloads the real data.
+let saveChain = Promise.resolve();
+function queueSave(job) {
   S.cBusy++;
-  try { for (const t of tables) await api({ action: "saveTable", password: S.pw, table: t, rows: tableRows(t) }); markSynced(); toast("Saved"); return true }
-  catch (e) { toast(e.message, "err"); return false }
-  finally { S.cBusy-- }
+  const p = saveChain.then(job);
+  saveChain = p.catch(() => {});
+  return p.then(() => { markSynced(); return true }, e => { toast(e.message, "err"); setTimeout(() => syncNow(), 600); return false }).finally(() => { S.cBusy-- });
 }
+function saveTbl(...tables) { return queueSave(async () => { for (const t of tables) await api({ action: "saveTable", password: S.pw, table: t, rows: tableRows(t) }) }) }
 
 /* ---------- small form dialog (inputs + drop-downs) ---------- */
 function formDialog(title, fields, ok = "Save") {
@@ -744,7 +752,7 @@ function paneDistricts() {
         <div class="fgrid g-3">
           <div class="field"><label>Base Weight (KG)</label><div class="inwrap">${ico("weight")}<input name="base" type="number" min="0.1" step="any" value="1"></div></div>
           <div class="field"><label>1KG Price (Rs.) *</label><div class="inwrap">${ico("coin")}<input name="price" type="number" min="0" step="any" placeholder="e.g. 300" required></div></div>
-          <div class="field"><label>Extra Price per KG (Rs.)</label><div class="inwrap">${ico("coin")}<input name="extra" type="number" min="0" step="any" value="0"></div></div>
+          <div class="field"><label>Extra Price per KG (Rs.)</label><div class="inwrap">${ico("coin")}<input name="extra" type="number" min="0" step="any" placeholder="e.g. 100 (0 = same price for every weight)"></div></div>
         </div>
         <div class="exbox" id="exBox"></div>
         <button class="btn primary" type="submit">${ico("link")}Connect District</button>
@@ -764,7 +772,8 @@ function updateExample() {
   const f = document.querySelector('[data-cxform="connect"]'), box = $("#exBox"); if (!f || !box) return;
   const e = f.elements, price = e.price.value, base = num(e.base.value) || 1, extra = num(e.extra.value);
   box.innerHTML = `<div class="exh">${ico("alert")}<b>Example Calculation</b></div>` + (price === "" ? `<div class="meta">Type the 1KG price to see the delivery cost for 1, 2 and 3 KG.</div>`
-    : [1, 2, 3].map(kg => `<div class="exr"><span>${kg} KG</span><b>= Rs. ${Math.round(rateCost(price, base, extra, kg)).toLocaleString("en-US")}</b></div>`).join(""));
+    : [1, 2, 3].map(kg => `<div class="exr"><span>${kg} KG</span><b>= Rs. ${Math.round(rateCost(price, base, extra, kg)).toLocaleString("en-US")}</b></div>`).join("")
+      + `<div class="meta" style="margin-top:6px">Price = 1KG price + (kg above ${base} KG, rounded up) × Extra price per KG${extra > 0 ? "" : `<br><b>⚠ Extra price per KG is empty / 0, so every weight shows the same price. Type e.g. 100 in “Extra Price per KG”.</b>`}</div>`);
 }
 
 /* ---------- actions ---------- */
@@ -773,7 +782,7 @@ async function addCourier(f) {
   if (!name) return toast("Courier name is required", "err");
   if (S.couriers.some(c => c.Name.toLowerCase() === name.toLowerCase())) return toast("That courier already exists", "err");
   S.couriers.push({ Name: name, TrackingURL: e.track.value.trim(), Status: e.active.checked ? "Active" : "Inactive" });
-  if (await saveTbl("couriers")) render(); else S.couriers.pop();
+  render(); toast("Courier added"); saveTbl("couriers");
 }
 async function editCourier(i) {
   const c = S.couriers[i], v = await formDialog("Edit courier", [{ label: "Courier name", value: c.Name }, { label: "Tracking URL (optional)", type: "url", value: c.TrackingURL }, { label: "Status", type: "select", options: ["Active", "Inactive"], value: courierOn(c) ? "Active" : "Inactive" }]);
@@ -783,13 +792,13 @@ async function editCourier(i) {
   if (S.couriers.some((x, k) => k !== i && x.Name.toLowerCase() === name.toLowerCase())) return toast("That courier already exists", "err");
   const old = c.Name; c.Name = name; c.TrackingURL = v[1]; c.Status = v[2];
   S.rates.forEach(r => { if (r.CourierName === old) r.CourierName = name });                  // the district rates follow the new name
-  await saveTbl(...(old === name ? ["couriers"] : ["couriers", "areas"])); render();
+  render(); saveTbl(...(old === name ? ["couriers"] : ["couriers", "areas"]));
 }
-async function toggleCourier(i) { const c = S.couriers[i]; c.Status = courierOn(c) ? "Inactive" : "Active"; await saveTbl("couriers"); render() }
+function toggleCourier(i) { const c = S.couriers[i]; c.Status = courierOn(c) ? "Inactive" : "Active"; render(); saveTbl("couriers") }
 async function deleteCourier(i) {
   const c = S.couriers[i], n = S.rates.filter(r => r.CourierName === c.Name).length;
   if (!(await confirmBox("Delete " + c.Name + "?", n ? "Its " + n + " district rate(s) will be deleted too. Old orders keep their courier name." : "Old orders keep their courier name."))) return;
-  S.couriers.splice(i, 1); S.rates = S.rates.filter(r => r.CourierName !== c.Name); await saveTbl("couriers", "areas"); render();
+  S.couriers.splice(i, 1); S.rates = S.rates.filter(r => r.CourierName !== c.Name); render(); saveTbl("couriers", "areas");
 }
 async function connectDistrict(f) {
   const e = f.elements, courier = e.courier.value, area = e.district.value, price = num(e.price.value), base = num(e.base.value) || 1, extra = Math.max(0, num(e.extra.value));
@@ -797,16 +806,16 @@ async function connectDistrict(f) {
   if (e.price.value === "" || price < 0) return toast("Enter the 1KG price", "err");
   if (S.rates.some(r => r.CourierName === courier && r.AreaName.toLowerCase() === area.toLowerCase())) return toast(courier + " is already connected to " + area + " — edit it in the table", "err");
   S.rates.push({ AreaName: area, CourierName: courier, Price1Kg: price, BaseKg: base, ExtraPerKg: extra });
-  if (await saveTbl("areas")) { toast(courier + " → " + area + " connected"); S.rFilter = "All"; render() } else S.rates.pop();
+  S.rFilter = "All"; render(); toast(courier + " → " + area + " connected"); saveTbl("areas");
 }
 async function editRate(i) {
   const r = S.rates[i], v = await formDialog(r.CourierName + " → " + r.AreaName, [{ label: "Base weight (KG)", type: "number", min: 0.1, step: "any", value: r.BaseKg }, { label: "1KG price (Rs.)", type: "number", min: 0, step: "any", value: r.Price1Kg }, { label: "Extra price per KG (Rs.)", type: "number", min: 0, step: "any", value: r.ExtraPerKg }]);
   if (!v) return;
-  r.BaseKg = num(v[0]) || 1; r.Price1Kg = Math.max(0, num(v[1])); r.ExtraPerKg = Math.max(0, num(v[2])); await saveTbl("areas"); render();
+  r.BaseKg = num(v[0]) || 1; r.Price1Kg = Math.max(0, num(v[1])); r.ExtraPerKg = Math.max(0, num(v[2])); render(); saveTbl("areas");
 }
 async function deleteRate(i) {
   const r = S.rates[i]; if (!(await confirmBox("Delete this rate?", r.CourierName + " → " + r.AreaName + " will be removed."))) return;
-  S.rates.splice(i, 1); await saveTbl("areas"); render();
+  S.rates.splice(i, 1); render(); saveTbl("areas");
 }
 
 /* ---------- events (only react to data-cx…, so Items is untouched) ---------- */
@@ -824,7 +833,7 @@ document.addEventListener("submit", e => {
   const f = e.target.closest("[data-cxform]"); if (!f || S.tab !== "couriers") return; e.preventDefault();
   if (f.dataset.cxform === "addcourier") addCourier(f); else if (f.dataset.cxform === "connect") connectDistrict(f);
 });
-document.addEventListener("input", e => { if (S.tab === "couriers" && e.target.closest('[data-cxform="connect"]')) updateExample() });
+["input", "change", "keyup"].forEach(ev => document.addEventListener(ev, e => { if (S.tab === "couriers" && e.target.closest && e.target.closest('[data-cxform="connect"]')) updateExample() }));
 document.addEventListener("change", e => {
   const t = e.target; if (S.tab !== "couriers") return;
   if (t.dataset.cxf) { S[t.dataset.cxf] = t.value; render(); if (S.cTab === "districts") updateExample(); return }
@@ -850,12 +859,9 @@ function normCoupons(rows) {
   }));
 }
 // saveCouponsTbl(): saves the whole coupons list to the Google Sheet and shows "Saved" or an error.
-async function saveCouponsTbl() {
-  const rows = S.coupons.map(c => ({ Code: c.Code, Type: c.Type, Value: c.Value, MinOrder: c.MinOrder, Payment: c.Payment, Start: c.Start, End: c.End, Active: c.Active }));
-  S.cBusy++;
-  try { await api({ action: "saveTable", password: S.pw, table: "coupons", rows }); markSynced(); toast("Saved"); return true }
-  catch (e) { toast(e.message, "err"); return false }
-  finally { S.cBusy-- }
+function saveCouponsTbl() {
+  return queueSave(() => api({ action: "saveTable", password: S.pw, table: "coupons",
+    rows: S.coupons.map(c => ({ Code: c.Code, Type: c.Type, Value: c.Value, MinOrder: c.MinOrder, Payment: c.Payment, Start: c.Start, End: c.End, Active: c.Active })) }));
 }
 
 /* ---------- status / labels ---------- */
@@ -873,13 +879,30 @@ const fmtLocal = s => { const d = new Date(s); return isNaN(d) ? "" : d.toLocale
 // cpWhen(): works out a coupon's time status (permanent, not started, active with time left, or expired) for the label and chip.
 function cpWhen(c) {
   const s = c.Start ? new Date(c.Start).getTime() : null, e = c.End ? new Date(c.End).getTime() : null, now = Date.now();
-  const left = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d" };
-  if (!e) return { text: s ? "From " + fmtLocal(c.Start) + " · no end date" : "Permanent · no time limit", chip: s && now < s ? "starts in " + left(s - now) : "Permanent", perm: true };
+  if (!e) return { text: s ? "From " + fmtLocal(c.Start) + " · no end date" : "Permanent · no time limit", chip: s && now < s ? "starts in " + countdown(s - now) : "Permanent", perm: true, at: s && now < s ? s : 0, mode: "start" };
   const text = `${s ? fmtLocal(c.Start) : "Now"} → ${fmtLocal(c.End)}`;
-  if (s && now < s) return { text, chip: "starts in " + left(s - now) };
-  if (now < e) return { text, chip: left(e - now) + " left" };
-  return { text, chip: "" };
+  if (s && now < s) return { text, chip: "starts in " + countdown(s - now), at: s, mode: "start" };
+  if (now < e) return { text, chip: countdown(e - now) + " left", at: e, mode: "end" };
+  return { text, chip: "Expired", expired: true };
 }
+// countdown(): "2d 03h 14m 05s" (days are left out when 0). Used for the live timer on coupon cards.
+function countdown(ms) {
+  let t = Math.max(0, Math.floor(ms / 1000)); const d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sc = t % 60;
+  return (d ? d + "d " : "") + (d || h ? p2(h) + "h " : "") + p2(m) + "m " + p2(sc) + "s";
+}
+// Live timer: every second the countdown text on each coupon card is updated. When a coupon starts or expires the cards are redrawn.
+setInterval(() => {
+  if (S.tab !== "coupons" || document.hidden) return;
+  const tags = document.querySelectorAll("#cpGrid [data-at]"); if (!tags.length) return;
+  let redraw = false;
+  tags.forEach(el => {
+    const left = Number(el.dataset.at) - Date.now();
+    if (left <= 0) { redraw = true; return }
+    el.textContent = (el.dataset.mode === "start" ? "starts in " : "") + countdown(left) + (el.dataset.mode === "end" ? " left" : "");
+    el.classList.toggle("urgent", el.dataset.mode === "end" && left < 3600000);
+  });
+  if (redraw) renderCpGrid();
+}, 1000);
 // cpUsed(): the orders that used this coupon code (declined orders are not counted).
 const cpUsed = c => S.orders.filter(o => String(o.CouponCode || "").toUpperCase() === c.Code && o.Status !== "Declined");
 
@@ -945,7 +968,7 @@ function renderCpGrid() {
       <div class="kv"><span>Min order</span><span>${c.MinOrder ? money(c.MinOrder) : "No minimum"}</span></div>
       <div class="kv"><span>Payment</span><span>${c.Payment === "ALL" ? "All methods" : esc(c.Payment) + " only"}</span></div>
       <div class="kv"><span>Used</span><span>${n} time${n === 1 ? "" : "s"}</span></div>
-      <div class="cpwhen">${ico("clock")}<span>${esc(w.text)}</span>${w.chip ? `<span class="tag ${w.perm ? "perm" : ""}">${esc(w.chip)}</span>` : ""}</div>
+      <div class="cpwhen">${ico("clock")}<span>${esc(w.text)}</span>${w.chip ? `<span class="tag ${w.perm ? "perm" : ""} ${w.expired ? "gone" : ""} ${w.mode === "end" && w.at - Date.now() < 3600000 ? "urgent" : ""}" ${w.at ? `data-at="${w.at}" data-mode="${w.mode}"` : ""}>${esc(w.chip)}</span>` : ""}</div>
       <div class="cpacts">
         <label class="switch" title="Enable / disable"><input type="checkbox" data-cpon="${i}" ${c.Active ? "checked" : ""}><i></i><span>${c.Active ? "On" : "Off"}</span></label>
         <span class="grow"></span>
@@ -1000,13 +1023,13 @@ async function saveCoupon(f) {
   if (start && end && new Date(end) <= new Date(start)) return toast("“Valid until” must be after “Valid from”", "err");
   const rec = { Code: code, Type: type, Value: type === "freeship" ? 0 : value, MinOrder: min, Payment: e.pay.value, Start: start, End: end, Active: true };
   if (ed) { const i = S.coupons.findIndex(c => c.Code === ed); rec.Active = S.coupons[i].Active; S.coupons[i] = rec } else S.coupons.unshift(rec);
-  if (await saveCouponsTbl()) { S.cpEdit = null; setCouponForm(null); renderCpGrid(); toast(ed ? "Coupon updated" : "Coupon " + code + " created") }
+  S.cpEdit = null; setCouponForm(null); renderCpGrid(); toast(ed ? "Coupon updated" : "Coupon " + code + " created"); saveCouponsTbl();
 }
 // deleteCoupon(): asks for confirmation, removes the coupon, saves and redraws the list.
 async function deleteCoupon(i) {
   const c = S.coupons[i]; if (!(await confirmBox("Delete coupon " + c.Code + "?", "Customers will no longer be able to use this code. Old orders keep their own record."))) return;
   S.coupons.splice(i, 1); if (S.cpEdit === c.Code) { S.cpEdit = null; setCouponForm(null) }
-  await saveCouponsTbl(); renderCpGrid();
+  renderCpGrid(); saveCouponsTbl();
 }
 
 /* ---------- events ---------- */
@@ -1028,7 +1051,7 @@ document.addEventListener("change", e => {
   if (S.tab !== "coupons") return;
   if (t.id === "cpType") return cpTypeUI();
   if (t.id === "cpMode") return cpModeUI();
-  if (t.dataset.cpon !== undefined) { const c = S.coupons[+t.dataset.cpon]; if (!c) return; c.Active = t.checked; saveCouponsTbl().then(renderCpGrid) }
+  if (t.dataset.cpon !== undefined) { const c = S.coupons[+t.dataset.cpon]; if (!c) return; c.Active = t.checked; renderCpGrid(); saveCouponsTbl() }
 });
 
 /* =====================================================================

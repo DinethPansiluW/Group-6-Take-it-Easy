@@ -1,3 +1,5 @@
 # .gitignore = list of files Git must NOT upload to GitHub.
-# config.js holds your private Google Web App link, so it stays on your computer only.
+
+
+
 config.js
