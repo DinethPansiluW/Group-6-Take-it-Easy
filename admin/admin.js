@@ -999,7 +999,7 @@ document.addEventListener("change", e => {
    ===================================================================== */
 const STATUSES = ["To be processed", "Order Accept", "Ready", "Hand over to courier", "Delivered", "Delivery Failed", "Declined"];
 const SCOL = { "Declined": "var(--s-declined)", "To be processed": "var(--s-placed)", "Order Accept": "var(--s-accept)", "Ready": "var(--s-ready)", "Hand over to courier": "var(--s-hand)", "Delivered": "var(--s-delivered)", "Delivery Failed": "var(--s-failed)" };
-Object.assign(S, { oq: "", oStatus: "All", oPay: "All", oCourier: "All", oSort: "new", openId: null, newIds: new Set(), oKnown: new Set() });
+Object.assign(S, { oq: "", oPay: "All", oCourier: "All", oSort: "new", openId: null, newIds: new Set(), oKnown: new Set() });
 
 // costs(): works out the money for one order: item cost, courier fee, discount, extra costs and profit, from its saved items.
 function costs(o) {
@@ -1050,7 +1050,6 @@ async function removeOrder(id) {
 function oFiltered() {
   const q = S.oq.trim().toLowerCase();
   const list = S.orders.filter(o => {
-    if (S.oStatus !== "All" && o.Status !== S.oStatus) return false;
     if (S.oPay !== "All" && (o.PaymentMethod || "COD") !== S.oPay) return false;
     if (S.oCourier !== "All" && o.CourierName !== S.oCourier) return false;
     if (q && ![o.OrderID, o.CustomerName, o.Phone, o.WhatsApp, o.Address, o.District, o.TrackingNumber, o.CouponCode].join(" ").toLowerCase().includes(q)) return false;
@@ -1064,16 +1063,7 @@ function oFiltered() {
 /* ---------- pages ---------- */
 // fillOrders(): fills the Orders page (layout is in admin.html -> #page-orders)
 function fillOrders() {
-  // 1) the number on each status button
-  const counts = {};
-  S.orders.forEach(o => { counts[o.Status] = (counts[o.Status] || 0) + 1 });
-  document.querySelectorAll("#page-orders [data-ostatus]").forEach(btn => {
-    const status = btn.dataset.ostatus;
-    btn.classList.toggle("on", status === S.oStatus);
-    btn.querySelector("b").textContent = status === "All" ? S.orders.length : (counts[status] || 0);
-  });
-
-  // 2) the courier drop-down (courier names found in the orders)
+  // 1) the courier drop-down (courier names found in the orders)
   const names = [...new Set(S.orders.map(o => o.CourierName).filter(Boolean))];
   if (!names.includes(S.oCourier)) S.oCourier = "All";
   let options = '<option value="All">All couriers</option>';
@@ -1081,16 +1071,15 @@ function fillOrders() {
   $("#orderCourierSelect").innerHTML = options;
   $("#orderCourierSelect").value = S.oCourier;
 
-  // 3) the order rows
+  // 2) the order rows
   const list = oFiltered();
   let rows = "";
   list.forEach(o => {
     const c = costs(o);
-    const col = SCOL[o.Status] || "var(--muted)";
     const pay = o.PaymentMethod || "COD";
     const nItems = c.items.reduce((sum, i) => sum + num(i.qty), 0);
     const isNew = S.newIds.has(o.OrderID);
-    rows += `<div class="glass order-row ${isNew ? "new" : ""}" style="--c:${col}" data-open="${esc(o.OrderID)}">
+    rows += `<div class="glass order-row ${isNew ? "new" : ""}" data-open="${esc(o.OrderID)}">
       <div class="order-column-id">
         <div class="order-id mono"><span data-copy="${esc(o.OrderID)}" title="Click to copy">${esc(o.OrderID)}</span> ${isNew ? '<span class="tag new">New</span>' : ""}</div>
         <div class="customer-name">${esc(o.CustomerName)}</div>
@@ -1101,12 +1090,11 @@ function fillOrders() {
         <div class="small-note second-line">${nItems} item${nItems === 1 ? "" : "s"} · ${esc(o.CourierName || "—")} · <span class="tag ${pay === "Koko" ? "koko" : ""}">${esc(pay)}</span></div>
       </div>
       <div class="order-column-money money-lines"><b>${money(o.Total)}</b><span class="small-note ${c.profit < 0 ? "neg" : "pos"}">${c.mode === "declined" ? "—" : (c.profit < 0 ? "" : "+") + money(c.profit) + " profit"}</span></div>
-      <div class="order-column-status"><span class="status" style="--c:${col}"><i></i>${esc(o.Status)}</span></div>
     </div>`;
   });
   $("#orderList").innerHTML = rows;
 
-  // 4) "no orders" message + the small count line
+  // 3) "no orders" message + the small count line
   $("#ordersEmptyMessage").classList.toggle("hidden", list.length > 0);
   $("#ordersEmptyTitle").textContent = S.orders.length ? "No orders match" : "No orders yet";
   $("#ordersEmptyText").textContent = S.orders.length ? "Try clearing the search or filters." : "New orders from your shop will appear here.";
@@ -1185,7 +1173,6 @@ function openOrder(id, keep = false) {
 document.addEventListener("click", e => {
   const t = e.target, onTab = S.tab === "orders";
   if (!onTab) return;
-  const chip = t.closest("[data-ostatus]"); if (chip) { S.oStatus = chip.dataset.ostatus; render(); return }
   const act = t.closest("[data-oact]");
   if (act) {
     const a = act.dataset.oact, o = S.orders.find(x => x.OrderID === S.openId);
