@@ -1,0 +1,84 @@
+<!doctype html>
+<!--
+  admin.html = the page skeleton of the Take it Easy.lk admin.
+  It only holds the empty boxes (login form, left menu, top bar, #view, item drawer, toasts).
+  admin.css colours/lays them out, config.js gives the Google link, and admin.js fills the boxes
+  with items, orders, couriers, coupons and income.
+-->
+<!--
+  admin.html = the page skeleton of the Take it Easy.lk admin.
+  It only holds the empty boxes (login form, left menu, top bar, #view, item drawer, toasts).
+  admin.css colours/lays them out, config.js gives the Google link, and admin.js fills the boxes
+  with items, orders, couriers, coupons and income.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take it Easy.lk — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<!-- admin.css = all the styling (colours, layout) -->
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<!-- soft coloured glow in the background (decoration only) -->
+<div class="orb"></div>
+
+<!-- ============================ LOGIN ============================ -->
+<section id="login">
+  <form class="glass login-card" id="loginForm" autocomplete="off">
+    <div class="logo">
+      <div class="logo-mark" data-i="box"></div>
+      <div><b>Take it Easy.lk</b><small>Order Manager</small></div>
+    </div>
+    <h1>Welcome back</h1>
+    <p class="sub">Sign in with your admin password to manage your shop.</p>
+    <div class="field"><label for="pw">Admin password</label><input class="inp" id="pw" type="password" placeholder="••••••••" autofocus></div>
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn primary" style="width:100%;justify-content:center;padding:12px" id="loginBtn" type="submit">Sign in</button>
+  </form>
+</section>
+
+<!-- ============================ APP ============================ -->
+<div id="app" class="hidden">
+  <!-- LEFT MENU: logo, menu buttons (filled by admin.js), connection status, sign-out -->
+  <aside>
+    <div class="logo">
+      <div class="logo-mark" data-i="box"></div>
+      <div><b>Take it Easy</b><small>Order Manager</small></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div class="conn"><span class="dot" id="connDot"></span><span id="connTxt">Connecting…</span></div>
+      <button class="icon-btn" id="logoutBtn" title="Sign out"></button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA: title bar + the page for the selected tab -->
+  <main>
+    <div class="topbar">
+      <h2 id="pageTitle">Items</h2>
+      <span class="sync" id="syncTxt"></span>
+      <div class="sp"></div>
+      <label class="switch" title="Re-check your Google Sheet every 30 seconds"><input type="checkbox" id="autoRef" checked><i></i>Auto-refresh</label>
+      <button class="btn" id="refreshBtn" type="button"></button>
+    </div>
+    <!-- admin.js writes the page of the selected tab into this box -->
+    <div id="view"></div>
+  </main>
+</div>
+
+<!-- dark overlay + the slide-in item editor (both filled/controlled by admin.js) -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<!-- pop-up messages appear here -->
+<div id="toasts"></div>
+
+<!-- config.js holds your Google Sheet Web App link (keep it out of GitHub) -->
+<script src="config.js"></script>
+<!-- admin.js = all the logic: talks to Google Sheet, draws pages, saves items -->
+<script src="admin.js"></script>
+</body>
+</html>

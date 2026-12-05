@@ -815,3 +815,41 @@ body {
 .card-actions .btn-remove-cart:hover { background: #be123c; }
 /* when the remove button is showing, square off the add button's right side */
 .card-actions .btn-add-cart:not(:only-child) { border-radius: 16px 0 0 16px; }
+
+
+/* ================= UPDATED-5 PRODUCT CARD LOOK (item load + add to cart only) ================= */
+:root {
+  --ink: #12201f; --accent: #0f8f6f; --accent-deep: #0e3f38;
+  --border: rgba(18,32,31,.09); --muted: #64748b;   /* checkout.css use these */
+}
+.loader { text-align: center; padding: 50px 0; color: var(--text-muted); }
+.loader i { font-size: 28px; color: var(--accent); margin-bottom: 8px; }
+.loader.hidden, .hidden { display: none !important; }
+.no-items { grid-column: 1 / -1; text-align: center; color: #64748b; padding: 40px 0; }
+
+.product-card { border-radius: 28px; padding: 10px; border: 1px solid var(--border); box-shadow: 0 4px 18px rgba(20,60,55,.05); }
+.card-media { position: relative; border-radius: 22px; overflow: hidden; }
+.product-card:nth-child(3n+1) .card-media { background: #d3ebe6; }
+.product-card:nth-child(3n+2) .card-media { background: #e5def9; }
+.product-card:nth-child(3n)   .card-media { background: #fde9d4; }
+.card-media img { mix-blend-mode: normal; }
+
+.stock-pill { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 6px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #fff; }
+.stock-pill.in-stock { color: var(--accent-deep); }
+.stock-pill.out-stock { color: #b91c1c; }
+.sale-pill { position: absolute; left: 10px; bottom: 10px; z-index: 2; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; letter-spacing: .3px; }
+
+.price-now { display: block; color: #dc2626; font-weight: 800; line-height: 1.2; }
+.price-old { display: block; color: #94a3b8; font-weight: 500; font-size: .8em; margin: 2px 0 0; }
+.price-value { color: var(--ink); }
+
+.btn-add-cart { background: var(--accent); border-radius: 99px; }
+.btn-add-cart:hover:not(:disabled) { background: #0b7a5e; }
+.btn-add-cart:disabled { opacity: .45; cursor: not-allowed; }
+.size-chip.chip-out { opacity: .5; }
+
+/* checkout drawer buttons (checkout.css uses .btn classes) */
+#coDrawer .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 99px; font-weight: 700; font-size: 14px; cursor: pointer; border: 0; }
+#coDrawer .btn-primary { background: var(--accent); color: #fff; }
+#coDrawer .btn:disabled { opacity: .45; cursor: not-allowed; }
+#coDrawer .muted-text { color: var(--muted); font-size: 13px; }
