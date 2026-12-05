@@ -93,11 +93,13 @@ const notify = msg => showCartToast(String(msg));
 const ADMIN_URL = "admin/admin.html";
 
 function checkRoute() {
-  if (window.location.hash.toLowerCase() === "#admin") {
+  const h = window.location.hash.toLowerCase().replace(/^#\/?/, "").replace(/\/+$/, "");
+  if (h === "admin") {
     window.location.replace(ADMIN_URL);     // replace = Back button does not loop
   }
 }
 window.addEventListener("hashchange", checkRoute);
+checkRoute();                               // also run at once, so #admin never waits for the shop to load
 
 // Logo click: back to the top of the shop
 function showStorefront(e) {

@@ -1,0 +1,327 @@
+<!doctype html>
+<!--
+  admin.html = the WHOLE LAYOUT of the Take it Easy.lk admin page.
+    - the login box
+    - the left menu (Orders, Items, Couriers, Coupons)
+    - one <section class="page"> for each tab  (only the selected tab is shown)
+  admin.css  = colours and layout
+  admin.js   = gets the data from Google Sheet and fills the empty boxes (lists, numbers, tables)
+-->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Take it Easy.lk — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+
+  <!-- soft coloured glow in the background (decoration only) -->
+  <div class="background-glow"></div>
+
+
+  <!-- ============================ LOGIN ============================ -->
+  <section id="login">
+    <form class="glass login-card" id="loginForm" autocomplete="off">
+      <div class="logo">
+        <div class="logo-icon"><img class="icon" src="resource/svg/box.svg" alt=""></div>
+        <div><b>Take it Easy.lk</b><small>Order Manager</small></div>
+      </div>
+      <h1>Welcome back</h1>
+      <p class="card-note">Sign in with your admin password to manage your shop.</p>
+      <div class="field">
+        <label for="passwordInput">Admin password</label>
+        <input class="input-box" id="passwordInput" type="password" placeholder="••••••••" autofocus>
+      </div>
+      <div class="login-error" id="loginError"></div>
+      <button class="btn primary login-button" id="loginButton" type="submit">Sign in</button>
+      <!-- goes back to the shop home page (change index.html if your home page has another name) -->
+      <a class="back-home-link" href="index.html">← Back to home</a>
+    </form>
+  </section>
+
+
+  <!-- ============================ APP ============================ -->
+  <div id="app" class="hidden">
+
+    <!-- LEFT MENU -->
+    <aside>
+      <div class="logo">
+        <div class="logo-icon"><img class="icon" src="resource/svg/box.svg" alt=""></div>
+        <div><b>Take it Easy</b><small>Order Manager</small></div>
+      </div>
+
+      <nav id="nav">
+        <button class="menu-button" data-tab="orders">
+          <img class="icon" src="resource/svg/box.svg" alt=""><span class="name-text">Orders</span>
+          <span class="badge hidden" id="ordersBadge" title="Orders to be processed">0</span>
+        </button>
+        <button class="menu-button" data-tab="items">
+          <img class="icon" src="resource/svg/tag.svg" alt=""><span class="name-text">Items</span>
+        </button>
+        <button class="menu-button" data-tab="couriers">
+          <img class="icon" src="resource/svg/truck.svg" alt=""><span class="name-text">Couriers</span>
+        </button>
+        <button class="menu-button" data-tab="coupons">
+          <img class="icon" src="resource/svg/ticket.svg" alt=""><span class="name-text">Coupons</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="connection-box"><span class="dot" id="connectionDot"></span><span id="connectionText">Connecting…</span></div>
+        <button class="icon-btn" id="logoutButton" title="Sign out"><img class="icon" src="resource/svg/out.svg" alt=""></button>
+      </div>
+    </aside>
+
+
+    <!-- MAIN AREA -->
+    <main>
+
+      <!-- top bar -->
+      <div class="topbar">
+        <h2 id="pageTitle">Items</h2>
+        <span class="sync" id="syncText"></span>
+        <div class="spacer"></div>
+        <label class="switch" title="Re-check your Google Sheet every 30 seconds">
+          <input type="checkbox" id="autoRefreshSwitch" checked><i></i>Auto-refresh
+        </label>
+        <button class="btn" id="refreshButton" type="button"><img class="icon" src="resource/svg/refresh.svg" alt=""> Refresh</button>
+      </div>
+
+
+      <!-- ================= TAB 1: ORDERS ================= -->
+      <section class="page hidden" id="page-orders">
+
+        <!-- status buttons with the number of orders in each status -->
+        <div class="status-buttons">
+          <button class="chip on" data-ostatus="All" style="--c:var(--accent)"><i></i>All <b>0</b></button>
+          <button class="chip" data-ostatus="To be processed" style="--c:var(--s-placed)"><i></i>To be processed <b>0</b></button>
+          <button class="chip" data-ostatus="Order Accept" style="--c:var(--s-accept)"><i></i>Order Accept <b>0</b></button>
+          <button class="chip" data-ostatus="Ready" style="--c:var(--s-ready)"><i></i>Ready <b>0</b></button>
+          <button class="chip" data-ostatus="Hand over to courier" style="--c:var(--s-hand)"><i></i>Hand over to courier <b>0</b></button>
+          <button class="chip" data-ostatus="Delivered" style="--c:var(--s-delivered)"><i></i>Delivered <b>0</b></button>
+          <button class="chip" data-ostatus="Delivery Failed" style="--c:var(--s-failed)"><i></i>Delivery Failed <b>0</b></button>
+          <button class="chip" data-ostatus="Declined" style="--c:var(--s-declined)"><i></i>Declined <b>0</b></button>
+        </div>
+
+        <!-- search + filters -->
+        <div class="toolbar">
+          <div class="search">
+            <img class="icon" src="resource/svg/search.svg" alt="">
+            <input class="input-box" id="orderSearchInput" placeholder="Search order ID, name, phone, address, tracking…">
+          </div>
+          <select class="input-box" data-of="oPay">
+            <option value="All">All payments</option>
+            <option value="COD">COD</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Koko">Koko</option>
+          </select>
+          <select class="input-box" data-of="oCourier" id="orderCourierSelect">
+            <option value="All">All couriers</option>
+          </select>
+          <select class="input-box" data-of="oSort">
+            <option value="new">Newest first</option>
+            <option value="old">Oldest first</option>
+            <option value="high">Highest total</option>
+          </select>
+        </div>
+
+        <!-- the order rows are added here by admin.js -->
+        <div class="order-list" id="orderList"></div>
+        <div class="glass empty hidden" id="ordersEmptyMessage">
+          <img class="icon" src="resource/svg/box.svg" alt="">
+          <div><b id="ordersEmptyTitle">No orders yet</b></div>
+          <div id="ordersEmptyText">New orders from your shop will appear here.</div>
+        </div>
+        <p class="small-note count-line" id="orderCountLine"></p>
+      </section>
+
+
+      <!-- ================= TAB 2: ITEMS ================= -->
+      <section class="page hidden" id="page-items">
+
+        <!-- 4 summary cards -->
+        <div class="items-summary">
+          <div class="glass summary-card">
+            <div class="card-label">Products</div>
+            <div class="card-value" id="itemsProductCount">0</div>
+            <div class="card-note" id="itemsCategoryCount">0 categories</div>
+          </div>
+          <div class="glass summary-card">
+            <div class="card-label">Units in stock</div>
+            <div class="card-value" id="itemsUnitsInStock">0</div>
+            <div class="card-note">all variants</div>
+          </div>
+          <div class="glass summary-card">
+            <div class="card-label">Stock value (cost)</div>
+            <div class="card-value"><small>LKR</small><span id="itemsStockValue">0</span></div>
+            <div class="card-note">what your stock cost you</div>
+          </div>
+          <div class="glass summary-card" id="itemsNeedAttentionCard">
+            <div class="card-label">Needs attention</div>
+            <div class="card-value" id="itemsNeedAttention">0</div>
+            <div class="card-note" id="itemsNeedAttentionNote">0 low · 0 out</div>
+          </div>
+        </div>
+
+        <!-- search -->
+        <div class="toolbar">
+          <div class="search">
+            <img class="icon" src="resource/svg/search.svg" alt="">
+            <input class="input-box" id="itemSearchInput" placeholder="Search items by name, ID or category…">
+          </div>
+        </div>
+
+        <!-- category buttons (the category ones are added by admin.js) -->
+        <div class="item-categories">
+          <button class="chip on" data-icat="All"><i></i>All <b id="itemsAllCount">0</b></button>
+          <span class="display-contents" id="categoryButtons"></span>
+        </div>
+
+        <!-- item cards -->
+        <div class="item-grid">
+          <div class="add-item-card" data-act="new">
+            <div>
+              <img class="icon" src="resource/svg/plus.svg" alt="">Add new item
+              <div class="small-note add-sub">Photos, price, stock &amp; variants</div>
+            </div>
+          </div>
+          <span class="display-contents" id="itemCards"></span>
+        </div>
+        <div class="glass empty hidden" id="itemsEmptyMessage">
+          <img class="icon" src="resource/svg/tag.svg" alt="">
+          <div><b>No items match</b></div>
+        </div>
+      </section>
+
+
+      <!-- ================= TAB 4: COURIERS ================= -->
+      <section class="page hidden" id="page-couriers">
+
+        <!-- two small tabs -->
+        <div class="courier-tabs">
+          <button class="courier-tab on" data-cx="ctab" data-val="companies"><i class="dot"></i>Companies <b id="companyCount">0</b></button>
+          <button class="courier-tab" data-cx="ctab" data-val="areas"><i class="dot"></i>Areas &amp; Prices <b id="areaCount">0</b></button>
+        </div>
+
+        <!-- ---- Companies ---- -->
+        <div id="companiesSection">
+          <section class="glass courier-panel">
+            <div class="courier-panel-header">
+              <h3><img class="icon" src="resource/svg/plus.svg" alt="">Add courier company</h3>
+              <span class="panel-note">prices per area are set in <button type="button" class="text-link-button" data-cx="ctab" data-val="areas">Areas &amp; Prices</button></span>
+            </div>
+            <form class="courier-add-form" data-cxform="addcourier" autocomplete="off">
+              <div class="field"><label>Company name *</label><input class="input-box" name="name" maxlength="40" placeholder="e.g. Pronto" required></div>
+              <div class="field"><label>Extra kg cost</label><input class="input-box" name="extra" type="number" min="0" step="any" value="0"></div>
+              <div class="field"><label>COD fee</label><input class="input-box" name="cod" type="number" min="0" step="any" value="0"></div>
+              <div class="field"><label>Tracking link</label><input class="input-box" name="track" type="url" placeholder="https://courier.example/track?no="></div>
+              <button class="btn primary" type="submit"><img class="icon" src="resource/svg/plus.svg" alt="">Add company</button>
+            </form>
+          </section>
+
+          <!-- company cards are added here by admin.js -->
+          <div class="courier-grid" id="courierGrid"></div>
+          <div class="glass empty compact hidden" id="courierEmptyMessage">
+            <img class="icon" src="resource/svg/building.svg" alt="">
+            <p class="muted">No courier companies yet — add your first one above.</p>
+          </div>
+        </div>
+
+        <!-- ---- Areas & Prices ---- -->
+        <div id="areasSection" class="hidden">
+          <section class="glass courier-panel">
+            <div class="courier-panel-header">
+              <h3><img class="icon" src="resource/svg/pin.svg" alt="">Delivery areas &amp; courier prices</h3>
+              <span class="panel-note">1st kg price per courier · <b>0</b> = that courier does not deliver there</span>
+            </div>
+            <form class="area-add-form" data-cxform="addarea" autocomplete="off">
+              <div class="field"><label>Area name *</label><input class="input-box" name="name" maxlength="60" placeholder="e.g. Colombo 1–15, Gampaha, Kandy" required></div>
+              <div><button class="btn primary" type="submit"><img class="icon" src="resource/svg/plus.svg" alt="">Add area</button></div>
+            </form>
+          </section>
+
+          <div class="area-search-box">
+            <img class="icon" src="resource/svg/search.svg" alt="">
+            <input class="input-box" id="areaSearchInput" placeholder="Search areas…" autocomplete="off">
+          </div>
+
+          <section class="glass area-table-card">
+            <div class="table-wrapper">
+              <table class="area-table">
+                <thead id="areaTableHead"></thead>
+                <tbody id="areaTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+          <p class="courier-footnote">Prices are saved automatically when you leave a field. Customers choose an <b>area</b> and the courier prices you set here are used for their delivery.</p>
+        </div>
+      </section>
+
+
+      <!-- ================= TAB 5: COUPONS ================= -->
+      <section class="page hidden" id="page-coupons">
+
+        <section class="glass panel">
+          <h3><img class="icon" src="resource/svg/ticket.svg" alt=""><span id="couponTitle">Coupon / Voucher Codes</span><small>Percentage · Fixed · Min order · Free delivery</small></h3>
+
+          <form class="coupon-form" id="couponForm" data-cxform="coupon" autocomplete="off">
+            <div class="form-grid grid-3-columns">
+              <div class="field"><label>Coupon Code *</label><input class="input-box mono" name="code" placeholder="COUPON CODE (E.G. SAVE10)" maxlength="20" required></div>
+              <div class="field"><label>Discount Type</label>
+                <select class="input-box" name="type" id="couponType">
+                  <option value="percent">Percentage Discount (%)</option>
+                  <option value="fixed">Fixed Amount (LKR)</option>
+                  <option value="freeship">Free Delivery</option>
+                </select>
+              </div>
+              <div class="field" id="couponValueField"><label id="couponValueLabel">Discount Value</label><input class="input-box" name="value" type="number" min="0" step="any" placeholder="e.g. 10 or 200"></div>
+              <div class="field"><label>Min Order Amount (LKR)</label><input class="input-box" name="min" type="number" min="0" placeholder="e.g. 2000 (blank = none)"></div>
+              <div class="field"><label>Payment Methods</label>
+                <select class="input-box" name="pay">
+                  <option value="ALL">Valid for ALL payment methods</option>
+                  <option value="COD">Cash on Delivery only</option>
+                  <option value="Bank Transfer">Bank Transfer only</option>
+                  <option value="Koko">Koko only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn primary" type="submit"><img class="icon" src="resource/svg/plus.svg" alt=""><span id="couponSubmitText">Create Coupon</span></button>
+              <button class="btn hidden" type="button" id="couponCancelButton" data-cx="cpcancel">Cancel</button>
+            </div>
+          </form>
+        </section>
+
+        <h3 class="section-title">All coupons <span class="faint">(<span id="couponCount">0</span>)</span></h3>
+        <div class="glass coupon-list" id="couponGrid"></div>
+        <div class="glass empty hidden" id="couponEmptyMessage">
+          <img class="icon" src="resource/svg/ticket.svg" alt="">
+          <div><b>No coupons yet</b><div class="small-note">Create your first voucher above.</div></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+  <!-- dark overlay + the slide-in panel (item editor / order details) -->
+  <div class="dark-overlay" id="darkOverlay"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+  <!-- pop-up messages appear here -->
+  <div id="toasts"></div>
+
+  <!-- ../js/config.js = the ONE shared config (Google Sheet Web App link) used by the shop and this admin page -->
+  <script src="../js/config.js"></script>
+  <!-- admin.js = talks to Google Sheet and fills the pages above -->
+  <script src="admin.js"></script>
+</body>
+
+</html>
