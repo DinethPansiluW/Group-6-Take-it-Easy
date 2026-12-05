@@ -240,14 +240,13 @@ function fillItems() {
     shown++;
     const variants = varsOf(item);
     const price = num(item.Price);
-    const margin = price ? Math.round((price - num(item.Cost)) / price * 100) : 0;
     cards += `<div class="glass item-card ${S.fresh.has(item.ID) ? "fresh" : ""}" data-item="${esc(item.ID)}">
       <div class="item-thumbnail">${imgTag(item.Images[0], item.Name)}${variants.length ? `<span class="variants-label">${variants.length} variants</span>` : ""}</div>
       <div class="item-body">
         <div class="small-note mono">${esc(item.ID)} · ${esc(item.Category || "—")}</div>
         <div class="name-text">${esc(item.Name)}</div>
         <div>${stockBadge(stockOf(item))}</div>
-        <div class="price-row"><b>${money(item.Price)}${variants.length ? "+" : ""}</b><span class="small-note ${margin < 0 ? "neg" : "pos"}">${margin}% margin</span></div>
+        <div class="price-row"><b>${money(item.Price)}${variants.length ? "+" : ""}</b></div>
       </div></div>`;
   });
   $("#itemCards").innerHTML = cards;
