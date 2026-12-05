@@ -1,93 +1,79 @@
-/* checkout.css - styles for the cart/checkout drawer.
-   Everything is scoped under #coDrawer so it does not affect other pages.
-   Needs CSS variables: --border, --accent, --accent-deep, --ink, --muted */
-
-/* ===== 1. Dark overlay + drawer (slides in from the right) ===== */
-.co-overlay{position:fixed;inset:0;background:rgba(10,30,28,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:2000}
-.co-overlay.open{opacity:1;pointer-events:auto}
-.co-drawer{position:fixed;top:0;right:0;height:100%;width:min(480px,100vw);background:#f3f7f7;display:flex;flex-direction:column;
-  transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.22,.8,.3,1),visibility 0s linear .35s;
-  box-shadow:-14px 0 44px rgba(0,0,0,.2);z-index:2001}
-.co-drawer.open{transform:none;visibility:visible;transition-delay:0s}
-.co-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:#fff;border-bottom:1px solid var(--border);font-size:16px;color:var(--accent-deep)}
-.co-drawer-head strong{display:flex;align-items:center;gap:10px}
-.co-close{width:36px;height:36px;border-radius:50%;border:0;background:#eef2f2;font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
-.co-close:hover{background:#e0e8e8}
-.co-drawer-body{flex:1;overflow-y:auto;padding:16px;overscroll-behavior:contain}
-
-/* ===== 2. White cards + layout ===== */
-#coDrawer .card{background:#fff;border:1px solid var(--border);border-radius:24px;padding:20px;box-shadow:0 4px 18px rgba(20,60,55,.05)}
-#coDrawer .card h2{font-size:18px;letter-spacing:-.02em;color:var(--accent-deep);margin-bottom:12px;display:flex;align-items:center;gap:10px}
-#coDrawer .card h3{font-size:16px;color:var(--accent-deep);margin-bottom:10px}
-#coDrawer .co-layout{display:flex;flex-direction:column;gap:16px}
-#coDrawer .summary{position:static}
-
-/* ===== 3. Stepper (Cart > Delivery > Details) + warning notice ===== */
-#coDrawer .stepper{display:flex;gap:6px;list-style:none;margin-bottom:14px}
-#coDrawer .stepper li{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 6px;border-radius:99px;background:#fff;border:1px solid var(--border);font-weight:700;font-size:11px;color:var(--muted);text-align:center}
-#coDrawer .stepper li span{width:20px;height:20px;border-radius:50%;background:#eef2f2;display:grid;place-items:center;font-size:11px;flex-shrink:0}
-#coDrawer .stepper li.active{color:var(--accent-deep);border-color:var(--accent)}
-#coDrawer .stepper li.active span,#coDrawer .stepper li.done span{background:var(--accent);color:#fff}
-#coDrawer .stepper li.done{color:var(--accent-deep)}
-
-#coDrawer .notice{background:#fff8e6;border:1px solid #fde68a;color:#92400e;border-radius:16px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;font-weight:600}
-#coDrawer .notice div+div{margin-top:4px}
-
-/* ===== 4. Step 1: cart rows (photo, qty buttons, line total) ===== */
-#coDrawer .cart-row{display:grid;grid-template-columns:60px 1fr auto;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
-#coDrawer .cart-row:last-child{border-bottom:0}
-#coDrawer .cart-thumb{width:60px;height:60px;border-radius:14px;object-fit:cover;background:#d3ebe6;grid-row:span 2}
-#coDrawer .cart-meta{min-width:0}
-#coDrawer .cart-meta strong{display:block;font-size:14px}
-#coDrawer .cart-chip{display:inline-block;margin-top:2px;padding:2px 10px;border-radius:99px;background:#eef2f2;font-size:12px;font-weight:600}
-#coDrawer .cart-remove{background:none;border:0;color:#b91c1c;font-size:12px;font-weight:700;cursor:pointer;margin-top:4px;padding:0}
-#coDrawer .qty-controls{display:flex;align-items:center;gap:8px;grid-column:2;grid-row:2}
-#coDrawer .qty-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);background:#fff;font-size:16px;font-weight:700;cursor:pointer}
-#coDrawer .qty-btn:hover:not(:disabled){background:#eef2f2}#coDrawer .qty-btn:disabled{opacity:.4;cursor:not-allowed}
-#coDrawer .line-total{grid-column:3;grid-row:1/span 2;text-align:right;font-weight:800;color:var(--accent-deep);font-size:14px;white-space:nowrap}
-
-/* ===== 5. Step 2 & 3: inputs, courier / payment cards, buttons ===== */
-#coDrawer .field-label{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}
-#coDrawer .input{width:100%;padding:11px 15px;border:1px solid var(--border);border-radius:14px;font-size:14px;background:#f7f9f9;color:var(--ink);outline:none;font-family:inherit}
-#coDrawer .input:focus{border-color:var(--accent);background:#fff}
-#coDrawer textarea.input{resize:vertical}
-#coDrawer .confirm-note{background:#eaf6f3;border-radius:14px;padding:10px 14px;font-size:12.5px;font-weight:600;color:var(--accent-deep)}
-#coDrawer .opt-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;margin-bottom:8px;cursor:pointer;background:#fff;transition:border-color .15s}
-#coDrawer .opt-card:hover{border-color:#b7d8d1}
-#coDrawer .opt-card.selected{border-color:var(--accent);background:#f3fbf9}
-#coDrawer .opt-card input{accent-color:var(--accent)}
-#coDrawer .opt-card .grow{flex:1;font-weight:700;font-size:14px}
-#coDrawer .opt-card .fee{font-weight:800;color:var(--accent-deep)}
-#coDrawer .koko-note{margin-top:6px;font-size:12.5px;color:#92400e;background:#fff8e6;border-radius:14px;padding:10px 14px}
-#coDrawer .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--border);text-decoration:none}
-#coDrawer .btn-ghost:hover{background:#eef2f2}
-#coDrawer .btn-sm{padding:9px 16px;font-size:13px}
-#coDrawer .step-actions{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
-#coDrawer .step-actions .btn{flex:1;white-space:nowrap}
-#coDrawer .form-error{margin-top:12px;color:#b91c1c;font-weight:700;font-size:13px}
-#coDrawer .review{margin-top:16px;background:#f7f9f9;border-radius:16px;padding:12px 14px;font-size:13px}
-#coDrawer .review div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
-#coDrawer .review .muted-text{font-size:12px}
-
-/* ===== 6. Order summary + voucher box ===== */
-#coDrawer .summary-lines{max-height:180px;overflow:auto;margin-bottom:10px}
-#coDrawer .sum-line{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}
-#coDrawer .sum-line span:first-child{color:var(--muted)}
-#coDrawer .sum-row{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
-#coDrawer .sum-row.total{border-top:1px solid var(--border);margin-top:6px;padding-top:12px;font-size:17px;font-weight:800;color:var(--accent-deep)}
-#coDrawer .neg{color:#c0233b}
-#coDrawer .coupon-box{margin:8px 0 12px}
-#coDrawer .coupon-row{display:flex;gap:8px}
-#coDrawer .coupon-msg{font-size:12px;margin-top:6px;font-weight:600;min-height:16px}
-#coDrawer .coupon-msg.ok{color:#0f7a5c}#coDrawer .coupon-msg.err{color:#b91c1c}#coDrawer .coupon-msg.warn{color:#92400e}
-
-/* ===== 7. Empty cart + success screen ===== */
-#coDrawer .empty{text-align:center;padding:44px 20px}
-#coDrawer .empty i{font-size:42px;color:var(--accent);margin-bottom:12px}
-#coDrawer .empty .btn{margin-top:16px}
-#coDrawer .success-head{text-align:center;margin-bottom:16px}
-#coDrawer .success-head i{font-size:46px;color:var(--accent)}
-#coDrawer .success-head h2{justify-content:center;margin:8px 0 4px}
-#coDrawer .order-id-box{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#eaf6f3;border-radius:16px;padding:12px;margin-bottom:14px}
-#coDrawer .order-id-box strong{font-size:22px;letter-spacing:.04em;color:var(--accent-deep)}
-#coDrawer .back-home{display:flex;margin:16px auto 0;width:100%}
+/* TakeitEasy - Cart / Checkout / Order / Track styles (extracted from style.css) */
+/* modals */
+.modal{position:fixed;inset:0;background:rgba(14,14,16,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal-box,.modal-content{background:#fff;border-radius:32px;width:100%;max-width:540px;padding:26px;max-height:90vh;overflow-y:auto}
+.modal-sm{max-width:440px}.modal-lg{max-width:640px}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.modal-header h3{letter-spacing:-.03em}
+.close-btn{background:var(--mist);border:0;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer;color:var(--ink)}
+/* cart + forms */
+.cart-row,.simple-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.qty-controls{display:flex;align-items:center;gap:8px}
+.qty-btn{width:32px;height:32px;border-radius:50%;border:0;background:#fff;font-weight:700;cursor:pointer;box-shadow:0 0 0 1px var(--border)}
+.coupon-row,.inline-form{display:flex;gap:8px;margin:14px 0}
+.coupon-row input,.inline-form input{flex:1}
+input[type=text],input[type=number],input[type=tel],input[type=password],input[type=email],select,textarea{padding:13px 16px;border:1px solid var(--border);border-radius:16px;font-size:14px;outline:none;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+.summary-box{background:var(--mist);padding:18px;border-radius:22px;margin:14px 0}
+.summary-green{background:var(--mist);border:0}
+.summary-row{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px}
+.grand-total{font-size:18px;font-weight:800;border-top:1px solid #d6d7de;padding-top:12px;margin-top:8px;color:var(--ink)}
+.step-stack{display:flex;flex-direction:column;gap:14px}
+.form-group label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.form-grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.radio-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.radio-card{border:1px solid var(--border);padding:13px 16px;border-radius:99px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:13px}
+.radio-card:has(input:checked){border-color:var(--ink);background:var(--mist)}
+.radio-card-wide{grid-column:1/-1}
+.courier-card{display:block;border:1px solid var(--border);border-radius:22px;padding:16px;margin-bottom:10px;cursor:pointer}
+.courier-card.selected{border-color:var(--ink);background:var(--mist)}
+.courier-card-top{display:flex;justify-content:space-between;align-items:center}
+.courier-card-left{display:flex;align-items:center;gap:10px}
+.courier-name{font-weight:700}.courier-price{font-weight:800}
+.courier-metrics{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.metric-badge{font-size:11px;padding:4px 10px;border-radius:99px;font-weight:700}
+.metric-success{background:#d9f3e3;color:#14663d}.metric-fast{background:var(--butter);color:#5b5a10}
+.notice-step{text-align:center}.notice-icon{font-size:34px;margin-bottom:10px}
+.notice-box{background:var(--butter);padding:18px;border-radius:22px;font-size:14px;margin:14px 0;text-align:left}
+.notice-actions{display:flex;justify-content:center;gap:10px}
+.status-badge{background:#d9f3e3;color:#14663d;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700}
+.status-badge.declined{background:var(--blush);color:#a3162e}.status-badge.failed{background:#ffe6d5;color:#a14510}
+/* cart: right-side drawer */
+#cartModal.modal,#trackModal.modal{padding:0;align-items:stretch;justify-content:flex-end;z-index:1200}
+#cartModal .modal-box,#trackModal .modal-box{max-width:480px;width:100%;height:100%;max-height:none;border-radius:32px 0 0 32px;padding:0;background:#fff;overflow-y:auto;animation:drawerIn .22s ease-out}
+#trackModal .modal-box{padding:24px}
+#trackModal .modal-header{margin-top:0}
+#trackResultBox{margin-top:16px}
+@keyframes drawerIn{from{transform:translateX(40px);opacity:0}}
+#cartModal .modal-header{position:sticky;top:0;z-index:5;background:#fff;margin:0;padding:20px 24px;border-bottom:1px solid var(--border)}
+#cartModal .modal-header h3{font-size:19px}
+#cartModal .modal-box>div:not(.modal-header){padding:20px 24px 28px;margin:0}
+#cartModal .modal-box>div.hidden,#cartModal .step-stack.hidden{display:none!important}
+#cartModal .step-stack input:not([type=radio]):not([type=checkbox]),#cartModal .step-stack select{width:100%}
+#cartModal input[type=radio],#cartModal input[type=checkbox]{width:auto;flex-shrink:0;accent-color:var(--ink)}
+#cartModal .radio-grid-2{grid-template-columns:1fr}
+.koko-badge{background:var(--butter);color:#5b5a10;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;margin-left:6px}
+.koko-note,.koko-settings{background:var(--butter);color:#4b4a0c;padding:14px 18px;border-radius:22px;margin-top:10px;font-size:13px}
+.coupon-msg{font-size:13px;margin:8px 0 12px;min-height:18px}
+.coupon-msg.ok{color:#14804a}.coupon-msg.warn{color:#9a6a00}.coupon-msg.err{color:#b91c1c}
+.order-sent-banner{display:flex;gap:14px;background:#d9f3e3;color:#14663d;padding:18px 20px;border-radius:22px}
+.order-sent-banner i{font-size:26px}.order-sent-banner p{margin-top:4px;font-size:14px}
+.order-id-box{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:var(--mist);border-radius:28px;padding:24px}
+.order-id-box strong{font-size:34px;letter-spacing:-.03em}
+.wa-fallback{background:var(--mist);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.wa-fallback textarea{width:100%;font-size:13px;resize:vertical}
+.btn-primary,.btn-dark{background:var(--accent)}
+.btn-primary:hover:not(:disabled),.btn-dark:hover{background:var(--primary-hover)}
+/* cart lines (classes used by renderCartItems; they were missing from the extracted file) */
+.cart-row{align-items:flex-start}
+.cart-thumb{width:56px;height:56px;border-radius:14px;object-fit:cover;flex-shrink:0;background:var(--mist)}
+.cart-meta{flex:1;min-width:0}
+.cart-meta strong{display:block;font-size:16px;line-height:1.25}
+.cart-meta .muted-text{margin:4px 0 6px}
+.cart-chip{display:inline-block;background:#d9efe9;color:#0c4d3f;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;margin-top:6px}
+.cart-remove{background:none;border:0;padding:0;color:#c0153d;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cart-remove:hover{text-decoration:underline}
+#cartModal .btn-whatsapp{background:#1faa59;color:#fff}
+#districtSelect{max-height:none}

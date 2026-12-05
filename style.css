@@ -502,3 +502,14 @@ html{overflow-anchor:none}
   .sort-wrap label{display:none}
   .sort-wrap select{max-width:112px;padding:9px 8px;font-size:12.5px}
 }
+
+/* ===== home: category pills removed -> only "Sort By" stays, on the right ===== */
+.toolbar.sort-only{justify-content:flex-end}
+.sort-wrap{margin-left:auto}
+
+/* ===== mobile: Track order sits in the top-right corner (Cart next to it, on its left) ===== */
+@media(max-width:900px){
+  .nav-actions{order:2;margin-left:auto}
+  .nav-actions #headerCartBtn{order:1}
+  .nav-actions .btn-ghost{order:2}
+}

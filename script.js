@@ -1,48 +1,16 @@
 // =====================================================================
 //  script.js - Take it Easy shop page (items, product detail, cart button)
-//  Order: 1 Sample items > 2 State > 3 Helpers > 4 Route (#admin) > 5 Load items
+//  Order: 1 (removed) > 2 State > 3 Helpers > 4 Route (#admin) > 5 Load items
 //         6 Categories > 7 Product cards > 8 Search > 9 Product detail
 //         10 Cart > 11 Track order > 12 Footer > 13 Hero > 14 Start
-//  Cart + checkout is done by js/checkout.js (drawer). Admin is in admin/admin-order-manager.
+//  Cart + checkout is done by js/checkout.js (drawer). Admin is in admin/ (admin/admin.html).
 // =====================================================================
-
-// ---------------------------------------------------------------------
-//  1. SAMPLE ITEMS (used when the Google Sheet link is empty or not reachable)
-//     Same fields as the Google Sheet "Items" tab.
-//     DiscountPrice / dprice = sale price (optional). SubVariants = list of variants (optional).
-// ---------------------------------------------------------------------
-const SAMPLE_ITEMS = [
-  { ID: "ITM-201", Name: "USB-C Multiport Hub 7-in-1", Category: "USB Hubs", Price: 6500, Weight_g: 180, Stock: 12,
-    Description: "7-in-1 USB-C hub with HDMI, USB 3.0, SD / microSD card slots and 100W power pass-through.",
-    SubVariants: [
-      { name: "4-in-1", price: 2800, dprice: 2200, qty: 10, weight: 90 },
-      { name: "5-in-1", price: 3900, dprice: 3200, qty: 8, weight: 110 },
-      { name: "7-in-1", price: 5500, dprice: 4800, qty: 6, weight: 150 },
-      { name: "9-in-1", price: 6500, qty: 4, weight: 180 }
-    ] },
-  { ID: "ITM-202", Name: "USB-C Fast Charging Cable 1m", Category: "Cables & Chargers", Price: 1200, DiscountPrice: 990, Weight_g: 60, Stock: 40,
-    Description: "Braided 1m USB-C cable. Supports fast charging and data transfer." },
-  { ID: "ITM-203", Name: "65W GaN Wall Charger", Category: "Cables & Chargers", Price: 4900, Weight_g: 220, Stock: 15,
-    Description: "Compact 65W GaN charger for laptops, tablets and phones." },
-  { ID: "ITM-204", Name: "Laptop Cooling Pad (6 fans)", Category: "Cooling", Price: 5200, DiscountPrice: 4500, Weight_g: 900, Stock: 9,
-    Description: "Six quiet fans with adjustable height. Fits laptops up to 17 inch." },
-  { ID: "ITM-205", Name: "Wireless Earbuds Pro", Category: "Audio", Price: 7800, Weight_g: 120, Stock: 20,
-    Description: "Bluetooth 5.3 earbuds with noise reduction and a charging case.",
-    SubVariants: [
-      { name: "Black", price: 7800, dprice: 6900, qty: 12, weight: 120 },
-      { name: "White", price: 7800, dprice: 6900, qty: 8, weight: 120 }
-    ] },
-  { ID: "ITM-206", Name: "Portable SSD 1TB", Category: "Storage", Price: 24500, Weight_g: 90, Stock: 7,
-    Description: "Fast portable SSD with USB-C. Up to 1000 MB/s." },
-  { ID: "ITM-207", Name: "WiFi 6 Router AX1800", Category: "Networking", Price: 12900, Weight_g: 450, Stock: 5,
-    Description: "Dual-band WiFi 6 router for fast and stable home internet." }
-];
 
 // ---------------------------------------------------------------------
 //  2. STATE
 // ---------------------------------------------------------------------
 const CART_KEY = "tie_cart";          // same key js/checkout.js reads
-let items = SAMPLE_ITEMS.slice();     // items shown in the shop
+let items = [];                       // items shown in the shop (loaded from the Google Sheet)
 let selectedCategory = "All";
 let activeDetailItem = null;          // item open in the detail view
 let selectedVariantIndex = 0;
@@ -122,7 +90,7 @@ const notify = msg => showCartToast(String(msg));
 // ---------------------------------------------------------------------
 //  4. ROUTE  (#admin opens the admin page)
 // ---------------------------------------------------------------------
-const ADMIN_URL = "admin/admin-order-manager/admin.html";
+const ADMIN_URL = "admin/admin.html";
 
 function checkRoute() {
   if (window.location.hash.toLowerCase() === "#admin") {
@@ -139,7 +107,7 @@ function showStorefront(e) {
 }
 
 // ---------------------------------------------------------------------
-//  5. LOAD ITEMS  (Google Sheet if available, else the sample items)
+//  5. LOAD ITEMS  (from the Google Sheet only - no sample items)
 // ---------------------------------------------------------------------
 function normalizeItems(list) {
   list.forEach(i => {
@@ -152,23 +120,28 @@ function normalizeItems(list) {
 
 async function loadItems() {
   const loader = $("loader");
+  let loadError = "";
   if (loader) loader.classList.remove("hidden");
   try {
     if (window.TIE_API && TIE_API.url) {
       const data = await TIE_API.get("getAll");
-      if (Array.isArray(data.items) && data.items.length) items = data.items;   // server list wins
+      if (Array.isArray(data.items)) items = data.items;
+    } else {
+      loadError = "The shop is not connected yet (API link missing in js/config.js).";
     }
   } catch (e) {
-    console.warn("Items from server not available, using sample items:", e.message);
+    console.warn("Items from server not available:", e.message);
+    loadError = "Could not load products. Please check your internet and refresh the page.";
   }
   normalizeItems(items);
   if (loader) loader.classList.add("hidden");
   renderCategories();
   renderProducts();
+  if (loadError && !items.length) $("productGrid").innerHTML = `<p class="muted-text" style="grid-column:1/-1;text-align:center;padding:40px 0;">${esc(loadError)}</p>`;
 }
 
 // ---------------------------------------------------------------------
-//  6. CATEGORIES  (dropdown menu + pill strip)
+//  6. CATEGORIES  (dropdown menu in the top bar)
 // ---------------------------------------------------------------------
 function renderCategories() {
   const cats = ["All", ...new Set(items.map(i => (i.Category || "").trim()).filter(Boolean))];
@@ -176,11 +149,6 @@ function renderCategories() {
   const btn = (c, cls) => `<button type="button" data-cat="${esc(c)}" class="${cls} ${selectedCategory === c ? "active" : ""}">${esc(c)}</button>`;
 
   $("categoryTabs").innerHTML = cats.map(c => btn(c, "cat-btn")).join("");
-  const track = $("catTrack");
-  track.innerHTML = cats.map(c => btn(c, "cat-chip")).join("");
-  $("catStrip").classList.toggle("hidden", cats.length < 2);
-  if (!track._bound) { track.addEventListener("scroll", updateCatArrows, { passive: true }); track._bound = true; }
-  updateCatArrows();
   $("catMenuLabel").innerText = selectedCategory === "All" ? "Categories" : selectedCategory;
 }
 
@@ -196,21 +164,6 @@ function setCategory(cat) {
   renderProducts();
   closeCatMenu();
 }
-
-// Arrows of the pill strip (only when pills do not fit)
-function scrollCatStrip(dir) {
-  const t = $("catTrack");
-  if (t) t.scrollBy({ left: dir * Math.max(160, t.clientWidth * 0.7), behavior: "smooth" });
-}
-function updateCatArrows() {
-  const t = $("catTrack"); if (!t) return;
-  const overflow = t.scrollWidth - t.clientWidth > 4;
-  const prev = $("catPrev"), next = $("catNext");
-  [prev, next].forEach(b => b && b.classList.toggle("hidden", !overflow));
-  if (prev) prev.disabled = t.scrollLeft <= 2;
-  if (next) next.disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2;
-}
-window.addEventListener("resize", updateCatArrows);
 
 // "Categories" dropdown in the top bar
 function toggleCatMenu(e) {
@@ -420,8 +373,16 @@ function addDetailToCart() {
   return true;
 }
 
-// Buy now = add to cart and open the checkout drawer
-function buyNowDetail() { addDetailToCart(); }
+// Buy now = checkout only this item (the normal cart stays untouched)
+function buyNowDetail() {
+  if (!activeDetailItem) return;
+  const line = buildDetailCartItem();
+  if (line.stock <= 0) return notify(`${line.name}${line.variant ? " (" + line.variant + ")" : ""} is out of stock.`);
+  if (line.qty > line.stock) return notify(`Only ${line.stock} item(s) available.`);
+  showStorefrontCatalog();
+  if (typeof window.openBuyNow === "function") window.openBuyNow(line);
+  else notify("Checkout is not loaded. Check that js/checkout.js is in the js folder.");
+}
 
 // ---------------------------------------------------------------------
 //  10. CART  (stored in localStorage, shown by js/checkout.js)
