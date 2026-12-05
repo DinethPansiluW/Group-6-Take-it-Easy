@@ -741,8 +741,8 @@ function companyCard(c, i) {
   return `<tr class="${on ? "" : "off"}">
     <td><span class="courier_number">#${i + 1}</span></td>
     <td><b>${esc(c.Name)}</b></td>
-    <td>${box("AdditionalCostKg", "number", "price rate_input")}</td>
-    <td>${box("COD_Fee", "number", "price rate_input")}</td>
+    <td>${money(c.AdditionalCostKg)}</td>
+    <td>${money(c.COD_Fee)}</td>
     <td class="actions_cell"><button class="btn small small_button edit_btn" data-cx="editcourier" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger small_button delete_btn" data-cx="delcourier" data-i="${i}">${ico("trash")}Delete</button></td>
   </tr>`;
 }
