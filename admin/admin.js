@@ -153,7 +153,7 @@ const allCats = () => [...new Set([...S.cats, ...S.items.map(i => i.Category)].m
    The menu buttons and the pages are written in admin.html.
    Here we only show the chosen page and fill it with data.
    --------------------------------------------------------------------- */
-const TAB_NAMES = { orders: "Orders", items: "Items", couriers: "Couriers", coupons: "Coupons" };
+const TAB_NAMES = { orders: "Profit", items: "Cost", couriers: "Courier Tracking", coupons: "Coupons" };
 
 // renderNav(): highlights the chosen menu button and shows the number of orders "To be processed"
 function renderNav() {
@@ -570,11 +570,8 @@ function setConn(state, msg) {
   $("#connectionDot").className = "dot" + (state === "sync" ? " sync" : state === "err" ? " err" : "");
   $("#connectionText").textContent = msg || (state === "sync" ? "Syncing…" : state === "err" ? "Connection problem" : "Connected to Google Sheet");
 }
-// Remember "last synced now" and update the "Synced … ago" text.
-function markSynced() { S.lastSync = new Date(); tickSync() }
-// tickSync(): updates the small "Synced 2m ago" text in the top bar (runs every 15 seconds).
-function tickSync() { $("#syncText").textContent = S.lastSync ? "Synced " + agoTxt(S.lastSync) : "" }
-setInterval(tickSync, 15000);
+// Remember the time of the last sync (the "Synced … ago" text was removed from the top bar).
+function markSynced() { S.lastSync = new Date() }
 
 // syncNow() = ask the Sheet for the latest data and update the page.
 // It skips if a refresh/save is already running (so two requests never collide).
@@ -615,7 +612,7 @@ async function syncNow(manual = false) {
 }
 // Starts/stops the 30-second clock according to the Auto-refresh switch.
 function startTimer() { clearInterval(S.timer); S.timer = null; if ($("#autoRefreshSwitch").checked) S.timer = setInterval(() => { if (!document.hidden) syncNow() }, REFRESH_MS) }
-if (lsGet("tie_autoref") === "0") $("#autoRefreshSwitch").checked = false;
+if (lsGet("tie_autoref") === "1") $("#autoRefreshSwitch").checked = true;   // default is OFF
 $("#autoRefreshSwitch").addEventListener("change", e => { lsSet("tie_autoref", e.target.checked ? "1" : "0"); startTimer(); toast(e.target.checked ? "Auto-refresh on (every 30s)" : "Auto-refresh off") });
 $("#refreshButton").innerHTML = ico("refresh") + " Refresh";
 $("#refreshButton").addEventListener("click", () => syncNow(true));
@@ -651,7 +648,7 @@ async function loadAll() {
 // Hide the login screen, show the app, start the auto-refresh clock.
 function enter() {
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
-  $("#logoutButton").innerHTML = ico("out"); markSynced(); setConn("ok"); showTab("items"); startTimer();
+  $("#logoutButton").innerHTML = ico("out"); markSynced(); setConn("ok"); showTab("orders"); startTimer();
 }
 // Sign-in: send the password to Code.gs ("adminLogin"). Code.gs checks it against
 // ADMIN_PASS in Script Properties — the password is never stored in this code.
@@ -741,14 +738,16 @@ function formDialog(title, fields, ok = "Save") {
 /* ---------- 1) Companies ---------- */
 function companyCard(c, i) {
   const on = courierOn(c);
-  const box = (key, type) => `<input class="input-box" type="${type}" min="0" step="any" value="${esc(c[key])}" data-cx="cfield" data-i="${i}" data-k="${key}">`;
-  return `<article class="courier-card ${on ? "" : "off"}">
-    <div class="courier-card-header"><span class="courier-number">#${i + 1}</span><h4>${esc(c.Name)}</h4>
-      <label class="toggle-switch"><input type="checkbox" data-cx="ctoggle" data-i="${i}" ${on ? "checked" : ""}><i></i></label></div>
-    <div class="courier-two-columns"><div class="field"><label>Extra kg cost (Rs.)</label>${box("AdditionalCostKg", "number")}</div><div class="field"><label>COD fee (Rs.)</label>${box("COD_Fee", "number")}</div></div>
-    <div class="field"><label>Tracking link</label>${box("TrackingURL", "url")}</div>
-    <div class="courier-card-actions"><button class="btn small" data-cx="editcourier" data-i="${i}">${ico("edit")}Edit</button><button class="btn small danger" data-cx="delcourier" data-i="${i}">${ico("trash")}Delete</button></div>
-  </article>`;
+  const box = (key, type, cls = "") => `<input class="input-box ${cls}" type="${type}" min="0" step="any" value="${esc(c[key])}" data-cx="cfield" data-i="${i}" data-k="${key}">`;
+  // one table row per courier company (the function name stays the same so the rest of the code does not change)
+  return `<tr class="${on ? "" : "off"}">
+    <td><span class="courier-number">#${i + 1}</span></td>
+    <td><b>${esc(c.Name)}</b></td>
+    <td>${box("AdditionalCostKg", "number", "price")}</td>
+    <td>${box("COD_Fee", "number", "price")}</td>
+    <td>${box("TrackingURL", "url", "link-input")}</td>
+    <td class="acts-td"><button class="btn small" data-cx="editcourier" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger" data-cx="delcourier" data-i="${i}">${ico("trash")}Delete</button></td>
+  </tr>`;
 }
 /* ---------- 2) Areas & Prices ---------- */
 function areaRows() {
@@ -905,32 +904,22 @@ function saveCouponsTbl() {
 }
 
 /* ---------- status / labels ---------- */
-const cpStatus = c => c.Active ? ["Active", "s-active"] : ["Disabled", "s-disabled"];
 // cpLabel(): short text for what a coupon gives, e.g. "10% off", "LKR 500 off" or "Free delivery".
 const cpLabel = c => c.Type === "percent" ? c.Value + "% off" : c.Type === "fixed" ? money(c.Value) + " off" : "Free delivery";
-// cpUsed(): the orders that used this coupon code (declined orders are not counted).
-const cpUsed = c => S.orders.filter(o => String(o.CouponCode || "").toUpperCase() === c.Code && o.Status !== "Declined");
-
 // Redraws only the coupon list (so a background refresh never wipes the form you are typing in).
 function renderCpGrid() {
   const list = $("#couponGrid"); if (!list) return;
   $("#couponCount").textContent = S.coupons.length;
-  list.classList.toggle("hidden", !S.coupons.length);
-  list.innerHTML = S.coupons.map((c, i) => {
-    const [st, cls] = cpStatus(c), n = cpUsed(c).length;
-    return `<div class="coupon-row ${c.Active ? "" : "dim"}">
-      <span class="coupon-code mono">${esc(c.Code)}</span>
-      <div class="coupon-main">
-        <b class="coupon-offer">${esc(cpLabel(c))}</b>
-        <span class="coupon-meta">${c.MinOrder ? "Min " + money(c.MinOrder) : "No minimum"} · ${c.Payment === "ALL" ? "All methods" : esc(c.Payment) + " only"} · Used ${n} time${n === 1 ? "" : "s"}</span>
-      </div>
-      <span class="status ${cls}"><i></i>${st}</span>
-      <label class="switch" title="Enable / disable"><input type="checkbox" data-cpon="${i}" ${c.Active ? "checked" : ""}><i></i><span>${c.Active ? "On" : "Off"}</span></label>
-      <div class="coupon-row-actions">
-        <button class="btn small" data-cx="editcp" data-i="${i}">${ico("edit")}Edit</button>
-        <button class="btn small danger" data-cx="delcp" data-i="${i}">${ico("trash")}Delete</button>
-      </div></div>`;
-  }).join("");
+  list.closest(".area-table-card").classList.toggle("hidden", !S.coupons.length);   // hide the whole table when there are no coupons
+  // one table row per coupon
+  list.innerHTML = S.coupons.map((c, i) => `<tr class="${c.Active ? "" : "off"}">
+      <td class="mono"><b>${esc(c.Code)}</b></td>
+      <td>${esc(cpLabel(c))}</td>
+      <td>${c.MinOrder ? money(c.MinOrder) : "No minimum"}</td>
+      <td>${c.Payment === "ALL" ? "All methods" : esc(c.Payment) + " only"}</td>
+      <td><label class="switch" title="Enable / disable"><input type="checkbox" data-cpon="${i}" ${c.Active ? "checked" : ""}><i></i><span>${c.Active ? "On" : "Off"}</span></label></td>
+      <td class="acts-td"><button class="btn small" data-cx="editcp" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger" data-cx="delcp" data-i="${i}">${ico("trash")}Delete</button></td>
+    </tr>`).join("");
   $("#couponEmptyMessage").classList.toggle("hidden", S.coupons.length > 0);
 }
 
@@ -1079,18 +1068,18 @@ function fillOrders() {
     const pay = o.PaymentMethod || "COD";
     const nItems = c.items.reduce((sum, i) => sum + num(i.qty), 0);
     const isNew = S.newIds.has(o.OrderID);
-    rows += `<div class="glass order-row ${isNew ? "new" : ""}" data-open="${esc(o.OrderID)}">
-      <div class="order-column-id">
-        <div class="order-id mono"><span data-copy="${esc(o.OrderID)}" title="Click to copy">${esc(o.OrderID)}</span> ${isNew ? '<span class="tag new">New</span>' : ""}</div>
-        <div class="customer-name">${esc(o.CustomerName)}</div>
-        <div class="small-note">${fmtDate(o.Date)} · ${ago(o.Date)}</div>
-      </div>
-      <div class="order-column-delivery">
-        <div class="small-note">${ico("pin")} ${esc(o.District || o.Address)}</div>
-        <div class="small-note second-line">${nItems} item${nItems === 1 ? "" : "s"} · ${esc(o.CourierName || "—")} · <span class="tag ${pay === "Koko" ? "koko" : ""}">${esc(pay)}</span></div>
-      </div>
-      <div class="order-column-money money-lines"><b>${money(o.Total)}</b><span class="small-note ${c.profit < 0 ? "neg" : "pos"}">${c.mode === "declined" ? "—" : (c.profit < 0 ? "" : "+") + money(c.profit) + " profit"}</span></div>
-    </div>`;
+    // one table row per order; clicking the row opens the order panel (data-open)
+    rows += `<tr class="order-table-row ${isNew ? "new" : ""}" data-open="${esc(o.OrderID)}">
+      <td class="mono"><b><span data-copy="${esc(o.OrderID)}" title="Click to copy">${esc(o.OrderID)}</span></b> ${isNew ? '<span class="tag new">New</span>' : ""}</td>
+      <td>${esc(o.CustomerName)}</td>
+      <td>${fmtDate(o.Date)}</td>
+      <td>${esc(o.District || o.Address)}</td>
+      <td>${nItems}</td>
+      <td>${esc(o.CourierName || "—")}</td>
+      <td>${esc(pay)}</td>
+      <td><b>${money(o.Total)}</b></td>
+      <td><span class="${c.profit < 0 ? "neg" : "pos"}">${c.mode === "declined" ? "—" : (c.profit < 0 ? "" : "+") + money(c.profit)}</span></td>
+    </tr>`;
   });
   $("#orderList").innerHTML = rows;
 

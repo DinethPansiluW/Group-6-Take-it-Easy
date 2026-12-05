@@ -41,7 +41,7 @@
       <div class="login-error" id="loginError"></div>
       <button class="btn primary login-button" id="loginButton" type="submit">Sign in</button>
       <!-- goes back to the shop home page (change index.html if your home page has another name) -->
-      <a class="back-home-link" href="../index.html">← Back to home</a>
+      <a class="back-home-link" href="../index.html">Track Orders</a>
     </form>
   </section>
 
@@ -58,14 +58,14 @@
 
       <nav id="nav">
         <button class="menu-button" data-tab="orders">
-          <img class="icon" src="resource/svg/box.svg" alt=""><span class="name-text">Orders</span>
+          <img class="icon" src="resource/svg/box.svg" alt=""><span class="name-text">Profit</span>
           <span class="badge hidden" id="ordersBadge" title="Orders to be processed">0</span>
         </button>
         <button class="menu-button" data-tab="items">
-          <img class="icon" src="resource/svg/tag.svg" alt=""><span class="name-text">Items</span>
+          <img class="icon" src="resource/svg/tag.svg" alt=""><span class="name-text">Cost</span>
         </button>
         <button class="menu-button" data-tab="couriers">
-          <img class="icon" src="resource/svg/truck.svg" alt=""><span class="name-text">Couriers</span>
+          <img class="icon" src="resource/svg/truck.svg" alt=""><span class="name-text">Courier Tracking</span>
         </button>
         <button class="menu-button" data-tab="coupons">
           <img class="icon" src="resource/svg/ticket.svg" alt=""><span class="name-text">Coupons</span>
@@ -84,11 +84,10 @@
 
       <!-- top bar -->
       <div class="topbar">
-        <h2 id="pageTitle">Items</h2>
-        <span class="sync" id="syncText"></span>
+        <h2 id="pageTitle">Profit</h2>
         <div class="spacer"></div>
         <label class="switch" title="Re-check your Google Sheet every 30 seconds">
-          <input type="checkbox" id="autoRefreshSwitch" checked><i></i>Auto-refresh
+          <input type="checkbox" id="autoRefreshSwitch"><i></i>Auto-refresh
         </label>
         <button class="btn" id="refreshButton" type="button"><img class="icon" src="resource/svg/refresh.svg" alt=""> Refresh</button>
       </div>
@@ -119,8 +118,17 @@
           </select>
         </div>
 
-        <!-- the order rows are added here by admin.js -->
-        <div class="order-list" id="orderList"></div>
+        <!-- orders table: the rows are added to the tbody by admin.js (click a row to open the order) -->
+        <section class="glass area-table-card">
+          <div class="table-wrapper">
+            <table class="area-table order-table">
+              <thead>
+                <tr><th>Order ID</th><th>Customer</th><th>Date</th><th>District</th><th>Items</th><th>Courier</th><th>Payment</th><th>Total</th><th>Profit</th></tr>
+              </thead>
+              <tbody id="orderList"></tbody>
+            </table>
+          </div>
+        </section>
         <div class="glass empty hidden" id="ordersEmptyMessage">
           <img class="icon" src="resource/svg/box.svg" alt="">
           <div><b id="ordersEmptyTitle">No orders yet</b></div>
@@ -213,8 +221,17 @@
             </form>
           </section>
 
-          <!-- company cards are added here by admin.js -->
-          <div class="courier-grid" id="courierGrid"></div>
+          <!-- courier companies table: the rows are added to the tbody by admin.js -->
+          <section class="glass area-table-card">
+            <div class="table-wrapper">
+              <table class="area-table courier-table">
+                <thead>
+                  <tr><th>#</th><th>Courier</th><th>Extra kg cost (Rs.)</th><th>COD fee (Rs.)</th><th>Tracking link</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="courierGrid"></tbody>
+              </table>
+            </div>
+          </section>
           <div class="glass empty compact hidden" id="courierEmptyMessage">
             <img class="icon" src="resource/svg/building.svg" alt="">
             <p class="muted">No courier companies yet — add your first one above.</p>
@@ -288,7 +305,17 @@
         </section>
 
         <h3 class="section-title">All coupons <span class="faint">(<span id="couponCount">0</span>)</span></h3>
-        <div class="glass coupon-list" id="couponGrid"></div>
+        <!-- coupons table: the rows are added to the tbody by admin.js -->
+        <section class="glass area-table-card">
+          <div class="table-wrapper">
+            <table class="area-table coupon-table">
+              <thead>
+                <tr><th>Code</th><th>Offer</th><th>Min order</th><th>Payment</th><th>Active</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="couponGrid"></tbody>
+            </table>
+          </div>
+        </section>
         <div class="glass empty hidden" id="couponEmptyMessage">
           <img class="icon" src="resource/svg/ticket.svg" alt="">
           <div><b>No coupons yet</b><div class="small-note">Create your first voucher above.</div></div>

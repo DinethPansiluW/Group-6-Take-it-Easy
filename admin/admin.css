@@ -2177,3 +2177,27 @@ input[name="code"] {
   color: var(--accent);
   text-decoration: underline;
 }
+
+
+/* ---------- courier table + orders table (they reuse .area-table) ---------- */
+.courier-table td .input-box.link-input {
+  width: 100%;
+  min-width: 240px;
+}
+.courier-table .courier-number {
+  font-weight: 700;
+  color: var(--muted);
+}
+.order-table {
+  min-width: 900px;
+}
+.order-table-row {
+  cursor: pointer;
+}
+.order-table-row.new {
+  animation: flashRow 2.4s ease-out 1;
+}
+@keyframes flashRow {
+  0% { background: var(--surface2); }
+  100% { background: transparent; }
+}
