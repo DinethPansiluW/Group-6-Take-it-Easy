@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=4">
+  <link rel="stylesheet" href="admin.css?v=5">
 </head>
 
 <body>
@@ -58,7 +58,7 @@
 
       <nav id="nav">
         <button class="menu-button" data-tab="orders">
-          <img class="icon" src="resource/svg/box.svg" alt=""><span class="name-text">Profit</span>
+          <img class="icon" src="resource/svg/box.svg" alt=""><span class="name-text">Orders</span>
           <span class="badge hidden" id="ordersBadge" title="Orders to be processed">0</span>
         </button>
         <button class="menu-button" data-tab="items">
@@ -84,7 +84,7 @@
 
       <!-- top bar -->
       <div class="topbar">
-        <h2 id="pageTitle">Profit</h2>
+        <h2 id="pageTitle">Orders</h2>
         <div class="spacer"></div>
         <label class="switch" title="Re-check your Google Sheet every 30 seconds">
           <input type="checkbox" id="autoRefreshSwitch"><i></i>Auto-refresh
@@ -335,7 +335,7 @@
   <!-- ../js/config.js = the ONE shared config (Google Sheet Web App link) used by the shop and this admin page -->
   <script src="../js/config.js"></script>
   <!-- admin.js = talks to Google Sheet and fills the pages above -->
-  <script src="admin.js?v=4"></script>
+  <script src="admin.js?v=5"></script>
 </body>
 
 </html>

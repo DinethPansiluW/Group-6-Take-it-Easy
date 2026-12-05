@@ -153,7 +153,7 @@ const allCats = () => [...new Set([...S.cats, ...S.items.map(i => i.Category)].m
    The menu buttons and the pages are written in admin.html.
    Here we only show the chosen page and fill it with data.
    --------------------------------------------------------------------- */
-const TAB_NAMES = { orders: "Profit", items: "Items", couriers: "Courier Tracking", coupons: "Coupons" };
+const TAB_NAMES = { orders: "Orders", items: "Items", couriers: "Courier Tracking", coupons: "Coupons" };
 
 // renderNav(): highlights the chosen menu button and shows the number of orders "To be processed"
 function renderNav() {
