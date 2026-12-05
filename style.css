@@ -719,3 +719,16 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.btn-add-cart {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #37850a;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-add-cart:hover { background: #099861; }

@@ -128,6 +128,10 @@ function renderProducts() {
               <span class="price-value">${product.priceDisplay}</span>
             </div>
           </div>
+
+            <button type="button" class="btn-add-cart" data-cart-id="${product.id}">
+              <i class="fa-solid fa-cart-plus"></i> Add to Cart
+            </button>
         </article>
       `;
     })
@@ -173,9 +177,9 @@ productGrid.addEventListener("click", (e) => {
     return;
   }
 
-  const card = e.target.closest(".product-card");
-  if (card) {
-    const id = Number(card.dataset.id);
+  const cartBtn = e.target.closest("[data-cart-id]");   // Add to Cart button
+  if (cartBtn) {
+    const id = Number(cartBtn.dataset.cartId);
     const product = products.find((p) => p.id === id);
     if (product) {
       cartTotalItems += 1;
