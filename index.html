@@ -4,139 +4,171 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Take it Easy | Online Store</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="stylesheet" href="style.css" />
-  <!-- Checkout drawer (optional): css/checkout.css, js/config.js, js/api.js, js/checkout.js -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Checkout drawer styles -->
   <link rel="stylesheet" href="css/checkout.css" />
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="#" class="brand">
-        <div class="brand-logo"><i class="fa-solid fa-bag-shopping"></i></div>
-        <div class="brand-text">
-          <span class="brand-title">Take it Easy</span>
-          <span class="brand-sub">Smart Shopping &amp; Fast Delivery</span>
-        </div>
+
+  <!-- 1. TOP BAR: logo, categories menu, search, track order, cart -->
+  <div class="announce">Islandwide delivery. Every order is confirmed by call or WhatsApp before it ships.</div>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" onclick="showStorefront(event)" class="brand">
+        <h1 class="brand-title"><img class="brand-logo" src="assets/logo.png" alt="Take it Easy" width="644" height="555"></h1>
       </a>
-
-      <div class="search-box">
-        <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input type="text" id="searchInput" placeholder="Search products, categories..." autocomplete="off" />
-      </div>
-
-      <div class="header-actions">
-        <button type="button" class="btn-outline" id="trackOrderBtn">
-          <i class="fa-solid fa-truck-fast"></i><span>Track Order</span>
+      <div class="cat-menu" id="catMenu">
+        <button type="button" id="catMenuBtn" class="btn btn-outline" onclick="toggleCatMenu(event)" aria-haspopup="true" aria-expanded="false">
+          <i class="fa-solid fa-bars-staggered"></i> <span id="catMenuLabel">Categories</span> <i class="fa-solid fa-chevron-down cat-chev"></i>
         </button>
-        <button type="button" class="btn-cart" id="cartBtn">
-          <i class="fa-solid fa-cart-shopping"></i><span>Cart</span>
-          <span class="badge-white" id="cartCount">0</span>
+        <div id="categoryTabs" class="cat-dropdown hidden"></div>
+      </div>
+      <div class="search-wrap">
+        <input id="searchInput" type="search" oninput="onSearchInput()" placeholder="Search phones, laptops, SSDs, accessories" autocomplete="off" aria-label="Search products" />
+        <button id="searchClear" type="button" class="search-clear hidden" onclick="clearSearch()" aria-label="Clear search"><i class="fa-solid fa-xmark"></i></button>
+        <span class="search-go"><i class="fa-solid fa-magnifying-glass"></i></span>
+      </div>
+      <div class="nav-actions">
+        <button onclick="openTrackModal()" class="btn btn-ghost"><i class="fa-solid fa-truck-fast"></i> <span>Track order</span></button>
+        <button id="headerCartBtn" onclick="openCart()" class="btn btn-primary">
+          <i class="fa-solid fa-cart-shopping"></i> Cart
+          <span id="cartCount" class="badge badge-white">0</span>
         </button>
       </div>
     </div>
   </header>
 
-  <section class="hero-section">
-    <div class="container hero-grid">
-      <div class="hero-content">
-        <span class="hero-pill">Islandwide Delivery &amp; Direct WhatsApp Confirmation</span>
-        <h1>Shop Smart with Take it Easy!</h1>
-        <p>Browse products with images, variants, and descriptions. Calculate exact courier charges by district &amp; weight, and confirm orders directly via WhatsApp.</p>
-      </div>
-      <div class="hero-features">
-        <div class="feature-card"><i class="fa-solid fa-truck feature-icon"></i><span>Islandwide Courier</span></div>
-        <div class="feature-card"><i class="fa-solid fa-shield-halved feature-icon"></i><span>Call Verification</span></div>
-        <div class="feature-card"><i class="fa-brands fa-whatsapp feature-icon"></i><span>Instant Invoice</span></div>
-      </div>
-    </div>
-  </section>
-
-  <main class="main-section">
-    <div class="container">
-      <div class="toolbar">
-        <div class="category-pills" id="categoryPills">
-          <button type="button" class="pill active" data-category="All">
-            <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=120&q=80" alt="All" /><span>All</span>
-          </button>
-          <button type="button" class="pill" data-category="Laptops">
-            <img src="https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=120&q=80" alt="Laptops" /><span>Laptops</span>
-          </button>
-          <button type="button" class="pill" data-category="Electronics">
-            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=120&q=80" alt="Electronics" /><span>Electronics</span>
-          </button>
-          <button type="button" class="pill" data-category="Clothing">
-            <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=120&q=80" alt="Clothing" /><span>Clothing</span>
-          </button>
-          <button type="button" class="pill" data-category="Accessories">
-            <img src="https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=120&q=80" alt="Accessories" /><span>Accessories</span>
-          </button>
+  <!-- 2. HOME (hero + items) -->
+  <main id="storefrontView">
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span><span class="shape s4"></span></div>
+        <div class="hero-text" id="heroText">
+          <h2 id="heroTitle">Big tech.<br /><strong>Bigger savings.</strong></h2>
+          <p id="heroSub">Phones, laptops, storage and accessories delivered islandwide. Apply a voucher at checkout for a discount or cheaper delivery.</p>
+          <a href="#catalogSection" class="btn btn-primary btn-lg">Shop deals</a>
+          <div class="hero-dots" id="heroDots"></div>
         </div>
+        <div class="hero-cards">
+          <div class="hero-card tint-blush"><i class="fa-solid fa-tag"></i><p>Voucher discounts</p><span>Enter a voucher code at checkout and the discount is applied to your order.</span></div>
+          <div class="hero-card tint-butter"><i class="fa-solid fa-truck-fast"></i><p>Free delivery offers</p><span>Selected vouchers give free or reduced delivery anywhere in Sri Lanka.</span></div>
+          <div class="hero-card tint-lilac"><i class="fa-solid fa-credit-card"></i><p>Pay later with Koko</p><span>Split the cost of bigger purchases when you pay with Koko.</span></div>
+        </div>
+      </div>
+    </section>
 
-        <div class="sort-wrapper">
-          <label for="sortSelect">Sort By:</label>
-          <div class="select-box">
-            <select id="sortSelect">
-              <option value="featured">Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="name-asc">Name: A to Z</option>
-            </select>
-            <i class="fa-solid fa-chevron-down"></i>
+    <!-- 3. CATALOG: category pills + sort + product grid -->
+    <section id="catalogSection" class="container main-section">
+      <div class="toolbar sort-only">
+        <div class="cat-strip hidden" id="catStrip">
+          <button type="button" class="cat-arrow" id="catPrev" onclick="scrollCatStrip(-1)" aria-label="Previous categories"><i class="fa-solid fa-chevron-left"></i></button>
+          <div class="cat-track" id="catTrack" role="tablist" aria-label="Categories"></div>
+          <button type="button" class="cat-arrow" id="catNext" onclick="scrollCatStrip(1)" aria-label="More categories"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+        <div class="sort-wrap">
+          <label>Sort By:</label>
+          <select id="sortSelect" onchange="renderProducts()">
+            <option value="default">Featured</option>
+            <option value="az">Name: A to Z</option>
+            <option value="za">Name: Z to A</option>
+            <option value="low-high">Price: Low to High</option>
+            <option value="high-low">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="loader" class="loader">
+        <i class="fa-solid fa-circle-notch fa-spin"></i>
+        <p>Loading store catalog...</p>
+      </div>
+
+      <div id="productGrid" class="product-grid"></div>
+    </section>
+
+    <!-- 4. PRODUCT DETAIL (opens when a card is clicked) -->
+    <section id="productDetailView" class="pd-overlay hidden" onclick="if(event.target===this)showStorefrontCatalog()">
+      <div class="pd-glass">
+      <button type="button" class="pd-close" onclick="showStorefrontCatalog()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <div class="pd">
+        <div class="pd-gallery">
+          <div id="detailMainImgWrap" class="pd-main"><img id="detailMainImg" src="" alt="" /></div>
+          <div id="detailThumbnails" class="pd-thumbs"></div>
+        </div>
+        <div class="pd-info">
+          <div class="pd-card">
+            <span id="detailCategoryPill" class="product-cat"></span>
+            <h2 id="detailTitle"></h2>
+            <p id="detailDescription" class="pd-desc"></p>
+            <div id="detailVariantsSection" class="hidden">
+              <h4>Choose a variant</h4>
+              <div id="detailVariantsList"></div>
+            </div>
+            <div class="qty-controls pd-qty">
+              <button type="button" onclick="adjustDetailQty(-1)" class="qty-btn">-</button>
+              <span id="detailQtyVal">1</span>
+              <button type="button" onclick="adjustDetailQty(1)" class="qty-btn">+</button>
+            </div>
+          </div>
+          <div class="pd-buy">
+            <div id="detailPriceDisplay"></div>
+            <button onclick="addDetailToCart()" class="btn btn-light"><i class="fa-solid fa-cart-plus"></i> Add to cart</button>
+            <button onclick="buyNowDetail()" class="btn btn-white">Buy now <i class="fa-solid fa-arrow-right"></i></button>
           </div>
         </div>
       </div>
+      </div>
+    </section>
 
-      <div id="loader" class="loader"><i class="fa-solid fa-circle-notch fa-spin"></i><p>Loading store catalog...</p></div>
-      <div class="product-grid" id="productGrid"></div>
-    </div>
+    <!-- 5. FOOTER -->
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <h4><i class="fa-solid fa-circle-info"></i> About Us</h4>
+          <p>Take it Easy.lk is Sri Lanka's premier online electronics and computer accessories retailer, offering top-tier tech gear, smartphones, SSDs, routers, and laptops with islandwide delivery.</p>
+        </div>
+        <div>
+          <h4><i class="fa-solid fa-headset"></i> Contact Us</h4>
+          <p><i class="fa-solid fa-phone"></i> <a id="footerPhoneLink" href="tel:+94771037673">+94 77 103 7673</a></p>
+          <p><i class="fa-brands fa-whatsapp"></i> <a id="footerWaLink" href="https://wa.me/94771037673" target="_blank" rel="noopener">+94 77 103 7673 (WhatsApp)</a></p>
+          <p><i class="fa-solid fa-envelope"></i> <a id="footerEmailLink" href="mailto:support@takeiteasy.lk">support@takeiteasy.lk</a></p>
+          <p><i class="fa-solid fa-location-dot"></i> Wattala, Sri Lanka</p>
+        </div>
+        <div>
+          <h4><i class="fa-solid fa-paper-plane"></i> Send Us an Email</h4>
+          <p>Have a question or need help? Send us an email and we will get back to you.</p>
+          <div class="footer-form">
+            <input id="footerEmailFrom" type="email" placeholder="Your email address" />
+            <textarea id="footerEmailMsg" rows="3" placeholder="Your message"></textarea>
+            <button type="button" onclick="sendFooterEmail()" class="footer-send-btn"><i class="fa-solid fa-paper-plane"></i> Send Email</button>
+          </div>
+          <p id="footerEmailStatus" class="footer-status"></p>
+        </div>
+      </div>
+      <div class="footer-bottom">&copy; 2026 Take it Easy.lk. All rights reserved. Powered by NetVerse Dev.</div>
+    </footer>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div class="footer-col">
-        <h3><i class="fa-solid fa-circle-info"></i> About Us</h3>
-        <p class="footer-about">Take it Easy.lk is Sri Lanka's premier online electronics and computer accessories retailer, offering top-tier tech gear, smartphones, SSDs, routers, and laptops with islandwide delivery.</p>
+  <!-- 6. TRACK ORDER (opens WhatsApp with the order id) -->
+  <div id="trackModal" class="modal hidden" onclick="if(event.target===this)closeModal('trackModal')">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-truck-fast"></i> Track Your Order</h3>
+        <button onclick="closeModal('trackModal')" class="close-btn">&times;</button>
       </div>
-      <div class="footer-col">
-        <h3><i class="fa-solid fa-headset"></i> Contact Us</h3>
-        <ul class="contact-list">
-          <li><i class="fa-solid fa-phone"></i><a href="tel:+94771037673">+94 77 103 7673</a></li>
-          <li><i class="fa-brands fa-whatsapp"></i><a href="https://wa.me/94771037673" target="_blank" rel="noopener">+94 77 103 7673 (WhatsApp)</a></li>
-          <li><i class="fa-solid fa-envelope"></i><a href="mailto:support@takeiteasy.lk">support@takeiteasy.lk</a></li>
-          <li><i class="fa-solid fa-location-dot"></i><span>Wattala, Sri Lanka</span></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h3><i class="fa-solid fa-paper-plane"></i> Send Us an Email</h3>
-        <p class="footer-form-desc">Have a question or need help? Send us an email and we will get back to you.</p>
-        <form id="footerEmailForm" class="footer-form">
-          <input type="email" id="contactEmail" placeholder="Your email address" required />
-          <textarea id="contactMessage" rows="3" placeholder="Your message" required></textarea>
-          <button type="submit" class="btn-send-email"><i class="fa-solid fa-paper-plane"></i> Send Email</button>
-        </form>
+      <p class="muted-text" style="margin-bottom: 10px;">Enter your Order ID (e.g. TIE-102456). We will check it with you on WhatsApp.</p>
+      <div class="inline-form">
+        <input id="trackOrderIdInput" type="text" placeholder="Enter Order ID" class="uppercase" />
+        <button onclick="trackOrderStatus()" class="btn btn-primary">Track</button>
       </div>
     </div>
-    <div class="footer-bottom">
-      <div class="container"><p>&copy; 2026 Take it Easy.lk. All rights reserved. Powered by NetVerse Dev.</p></div>
-    </div>
-  </footer>
+  </div>
 
-  <!-- Cart drawer -->
-  <div class="cart-overlay" id="cartOverlay"></div>
-  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping cart">
-    <div class="cart-header">
-      <h3>Your Cart</h3>
-      <button type="button" id="cartClose" aria-label="Close cart"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="cart-items" id="cartItems"></div>
-    <div class="cart-footer">
-      <div class="cart-total-row"><span>Total</span><span id="cartTotal">LKR 0</span></div>
-      <button type="button" class="btn-checkout" id="checkoutBtn"><i class="fa-brands fa-whatsapp"></i> Order via WhatsApp</button>
-    </div>
-  </aside>
-
-  <div class="toast" id="toast"></div>
+  <!-- Scripts (order matters): config > api > shop > checkout drawer -->
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="script.js"></script>
