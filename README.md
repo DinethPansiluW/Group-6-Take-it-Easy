@@ -1,216 +1,509 @@
-# Online Shop (Google Sheets Backend)
+# Online Shop – Google Sheets Backend
 
-A lightweight online store with a customer storefront and an admin portal. Google Sheets is the database, Google Drive stores item pictures, and orders are confirmed to the shop through WhatsApp. No traditional server is needed.
+A lightweight online shopping platform with a customer storefront and an admin portal. The application uses **Google Sheets as its database**, **Google Drive for product image storage**, and **Google Apps Script as the API layer** connecting the frontend to Google services.
 
-> Replace `Online Shop` with your project name and fill in the `<placeholders>` below.
+Customers can browse products, manage their cart and wishlist, place orders, and send order details through WhatsApp. Administrators can manage products, inventory, coupons, and customer orders through a dedicated admin portal.
+
+No traditional backend server is required.
 
 ---
 
-## Table of contents
+## Table of Contents
 
 - [Features](#features)
-- [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [Data model (Google Sheets)](#data-model-google-sheets)
-- [Customer order flow](#customer-order-flow)
-- [Order status lifecycle](#order-status-lifecycle)
-- [Project structure](#project-structure)
-- [Setup](#setup)
-- [Admin portal](#admin-portal)
-- [Security notes](#security-notes)
-- [Roadmap](#roadmap)
+- [System Architecture](#system-architecture)
+- [How the System Works](#how-the-system-works)
+- [Technology Stack](#technology-stack)
+- [Database Structure](#database-structure)
+- [Customer Order Flow](#customer-order-flow)
+- [Order Status Lifecycle](#order-status-lifecycle)
+- [Project Structure](#project-structure)
+- [Installation and Setup](#installation-and-setup)
+- [Admin Portal](#admin-portal)
+- [Security](#security)
+- [Future Improvements](#future-improvements)
+- [License](#license)
 
 ---
 
 ## Features
 
-### Customer storefront
-- Browse items with pictures, price and sub-category
-- Filters: **A to Z** and **price low to high**
-- **Wishlist** and **cart**, saved in the browser (local storage)
-- Checkout with location-based **courier company** selection and total calculation
-- Payment options: **Cash on Delivery (COD)** or **bank transfer**
-- Coupon codes
-- Unique **order number** for every order
-- **PDF** order summary
-- Automatic redirect to **WhatsApp** to send the order to the shop
-- **Order status** page: look up an order by its order number
+### Customer Storefront
 
-### Admin portal
-- Protected by an admin password
-- **Item management**: add, edit and delete items (name, category, sub-category, price, cost, picture, quantity)
-- **Order management**: accept orders, mark them ready, hand over to courier, mark delivered
-- Add an **additional cost** to an order
-- Delete orders
-- Manage **coupons and stock quantity**
+- Browse products with pictures, prices, categories, and sub-categories.
+- View individual product details.
+- Sort products alphabetically (A–Z).
+- Sort products by price (low to high).
+- Add products to a wishlist.
+- Add products to a shopping cart.
+- Save cart and wishlist data using browser local storage.
+- Checkout with location-based courier company selection.
+- Automatic delivery cost and total calculation.
+- Multiple payment methods:
+  - Cash on Delivery (COD)
+  - Bank Transfer
+- Apply discount coupons.
+- Generate a unique order number for every order.
+- Generate downloadable PDF order summaries.
+- Send order details through WhatsApp.
+- Track order status using an order number.
+
+### Admin Portal
+
+- Secure admin login.
+- Dashboard with shop information.
+- Product management:
+  - Add products.
+  - Edit product information.
+  - Delete products.
+  - Manage categories and sub-categories.
+  - Set product prices and costs.
+  - Manage stock quantities.
+  - Upload product pictures to Google Drive.
+- Order management:
+  - View all customer orders.
+  - Accept or reject orders.
+  - Mark orders as ready.
+  - Mark orders as handed over to the courier.
+  - Mark orders as delivered.
+  - Add additional costs to orders.
+  - Delete orders.
+- Coupon management.
+- Inventory management.
+- View order and stock information.
 
 ---
 
-## Architecture
+## System Architecture
+
+The application follows a serverless architecture. Google Sheets and Google Drive act as the central storage services, while Google Apps Script works as the API layer between the frontend and Google services.
+
+The system has two main interfaces:
+
+1. Customer Storefront
+2. Admin Portal
+
+Both interfaces communicate with the same Google Apps Script API and access the same Google Sheets database.
+
+### Architecture Diagram
 
 ```mermaid
-flowchart TD
-    C[Customer storefront<br/>index.html] --> LS[(Local storage<br/>cart, wishlist, details)]
-    C --> GS[(Google Sheets)]
-    A[Admin portal<br/>index.html#admin] --> GS
-    A --> GD[(Google Drive<br/>item pictures)]
-    GS --- T1[Items]
-    GS --- T2[Orders]
-    GS --- T3[Coupons + qty]
-    GS --- T4[Admin pass]
+flowchart TB
+    subgraph FRONTEND["Frontend - Online Shop"]
+        HOME["Customer Home Page"]
+        ADMIN["Admin Portal"]
+        LS[("Browser Local Storage")]
+    end
+
+    subgraph API["Google Apps Script - API Layer"]
+        PRODUCTS["Product API"]
+        ORDERS["Order API"]
+        ADMINAPI["Admin API"]
+        IMAGES["Image Management API"]
+    end
+
+    subgraph BACKEND["Google Services - Backend"]
+        SHEETS[("Google Sheets")]
+        DRIVE[("Google Drive")]
+    end
+
+    WHATSAPP["WhatsApp"]
+
+    HOME -->|"Request products"| PRODUCTS
+    PRODUCTS -->|"Read product data"| SHEETS
+    SHEETS -->|"Return product data"| PRODUCTS
+    PRODUCTS --> HOME
+
+    HOME -->|"Load product pictures"| DRIVE
+
+    HOME <-->|"Cart, wishlist and customer details"| LS
+
+    HOME -->|"Submit order details"| ORDERS
+    ORDERS -->|"Save new order"| SHEETS
+    ORDERS -->|"Return order confirmation"| HOME
+    HOME -->|"Send order message"| WHATSAPP
+
+    ADMIN <-->|"Read and update shop data"| ADMINAPI
+    ADMINAPI <-->|"Products, orders, coupons and stock"| SHEETS
+
+    ADMIN -->|"Upload product pictures"| IMAGES
+    IMAGES <-->|"Store and manage images"| DRIVE
+    IMAGES -->|"Save image URL"| SHEETS
+
+    ADMINAPI -->|"Verify admin permissions"| SHEETS
 ```
 
-The customer site and the admin portal live in the same app. The admin portal is opened with the `#admin` route. Both read and write the same Google Sheet.
+### Architecture Responsibilities
+
+| Component | Responsibility |
+|---|---|
+| Customer Storefront | Displays products and handles customer shopping activities. |
+| Admin Portal | Manages products, orders, coupons and inventory. |
+| Google Apps Script | Connects the frontend with Google services and processes requests. |
+| Google Sheets | Stores products, orders, coupons, stock and other shop information. |
+| Google Drive | Stores product pictures and provides image links. |
+| Browser Local Storage | Stores customer cart, wishlist and saved details. |
+| WhatsApp | Receives customer order details for shop confirmation. |
 
 ---
 
-## Tech stack
+## How the System Works
+
+### 1. Customer Storefront
+
+The customer opens the website and browses available products.
+
+1. The storefront requests product information from Google Apps Script.
+2. Apps Script retrieves product data from Google Sheets.
+3. Product information is returned to the storefront.
+4. Product pictures are loaded from Google Drive using the image links stored in Google Sheets.
+5. Customers add products to their cart or wishlist.
+6. Cart and wishlist information is saved in browser local storage.
+
+### 2. Customer Order Submission
+
+When a customer places an order:
+
+1. The customer completes the checkout form.
+2. The system calculates the product total, courier charges, discounts and additional charges.
+3. A unique order number is generated.
+4. Order details are submitted to Google Apps Script.
+5. Apps Script validates and saves the order in Google Sheets.
+6. The customer receives an order confirmation.
+7. A PDF order summary is generated.
+8. WhatsApp opens with the order details so the customer can contact the shop.
+
+### 3. Admin Portal
+
+The administrator opens the admin portal and logs in.
+
+1. The admin portal communicates with Google Apps Script.
+2. Apps Script verifies admin authentication.
+3. The admin portal retrieves shop information from Google Sheets.
+4. Administrators can add, update or delete products and manage orders.
+5. Product pictures are uploaded to Google Drive.
+6. The corresponding image links are saved in Google Sheets.
+7. Changes are reflected in the customer storefront when it retrieves updated data.
+
+### 4. Google Sheets and Google Drive
+
+**Google Sheets**
+
+Acts as the main database for:
+
+- Product information.
+- Customer orders.
+- Coupons.
+- Stock quantities.
+- Order statuses.
+- Administrative information.
+
+**Google Drive**
+
+Acts as the file storage system for:
+
+- Product pictures.
+- Additional product images (if implemented).
+- Other shop-related image files.
+
+---
+
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML, CSS, JavaScript |
+| Frontend | HTML5 |
+| Styling | CSS3 |
+| Programming | JavaScript |
 | Database | Google Sheets |
-| File storage | Google Drive (item pictures) |
-| Client-side state | Browser local storage |
-| API bridge | `<Google Apps Script web app / Sheets API>` |
-| Order confirmation | WhatsApp link redirect |
-| Documents | PDF generation in the browser (`<library name>`) |
+| File Storage | Google Drive |
+| API Layer | Google Apps Script |
+| Client-side Storage | Browser Local Storage |
+| Order Confirmation | WhatsApp |
+| PDF Generation | jsPDF or PDF library |
+| Hosting | GitHub Pages / Netlify |
 
 ---
 
-## Data model (Google Sheets)
+## Database Structure (Google Sheets)
 
-| Sheet tab | Purpose | Main columns |
-|---|---|---|
-| **Items** | Product catalogue | Item ID, Name, Category, Sub-category, Price, Cost, Picture (Drive link) |
-| **Orders** | Every placed order | Order No, Customer details, Items, Courier, Location, Total, Additional cost, Payment method, Status |
-| **Coupons + qty** | Discounts and stock | Coupon code, Discount, Item ID, Quantity |
-| **Admin pass** | Admin login password | Password |
+The Google Spreadsheet contains multiple sheet tabs.
 
-> Adjust the column names to match your actual sheet.
+### 1. Items
 
-### Browser local storage
+Stores all product information.
+
+| Column | Description |
+|---|---|
+| Item ID | Unique product identifier |
+| Name | Product name |
+| Category | Main category |
+| Sub-category | Product sub-category |
+| Description | Product description |
+| Price | Selling price |
+| Cost | Product purchase or production cost |
+| Picture | Google Drive image URL |
+| Quantity | Available stock |
+| Status | Available / Unavailable |
+
+### 2. Orders
+
+Stores all customer orders.
+
+| Column | Description |
+|---|---|
+| Order No | Unique order number |
+| Customer Name | Customer name |
+| Phone | Customer contact number |
+| Address | Delivery address |
+| Location | Customer location |
+| Items | Ordered products and quantities |
+| Courier | Selected courier company |
+| Subtotal | Product total |
+| Discount | Applied discount |
+| Delivery Cost | Courier charge |
+| Additional Cost | Extra order charges |
+| Total | Final order total |
+| Payment Method | COD / Bank Transfer |
+| Status | Current order status |
+| Order Date | Order creation date |
+
+### 3. Coupons + qty
+
+Manages discounts and product inventory.
+
+| Column | Description |
+|---|---|
+| Coupon Code | Unique coupon code |
+| Discount Type | Percentage / Fixed |
+| Discount Value | Discount amount |
+| Expiry Date | Coupon expiration date |
+| Item ID | Related product ID |
+| Quantity | Available stock quantity |
+
+### 4. Admin pass
+
+Stores or references administrator authentication information.
+
+| Column | Description |
+|---|---|
+| Admin ID | Administrator identifier |
+| Password Hash | Securely stored password hash |
+
+---
+
+## Browser Local Storage
+
+The browser stores temporary customer information.
 
 | Key | Content |
 |---|---|
-| `wishlist` | Saved item IDs |
-| `cart` | Items and quantities |
-| `personalDetails` | Customer name, phone, address |
-| `orderNo` | Last order number (used for status lookup) |
+| `wishlist` | Saved product IDs |
+| `cart` | Selected products and quantities |
+| `personalDetails` | Customer name, phone and address |
+| `orderNo` | Last generated order number |
+
+Local storage is used for customer convenience and does not replace Google Sheets as the central database.
 
 ---
 
-## Customer order flow
+## Customer Order Flow
+
+```mermaid
+flowchart TD
+    A["Open Website"] --> B["Load Products from Google Sheets"]
+    B --> C["Display Products and Pictures"]
+    C --> D["Browse and Filter Products"]
+    D --> E["Add to Cart / Wishlist"]
+    E --> F["Proceed to Checkout"]
+    F --> G["Select Location and Courier"]
+    G --> H["Enter Customer Details"]
+    H --> I["Select Payment Method"]
+    I --> J["Apply Coupon"]
+    J --> K["Calculate Final Total"]
+    K --> L["Generate Unique Order Number"]
+    L --> M["Submit Order to Google Apps Script"]
+    M --> N["Save Order in Google Sheets"]
+    N --> O["Generate PDF Summary"]
+    O --> P["Open WhatsApp with Order Details"]
+```
+
+---
+
+## Order Status Lifecycle
+
+Every order follows a status lifecycle managed through the admin portal.
 
 ```mermaid
 flowchart LR
-    A[Browse and filter] --> B[Cart / wishlist]
-    B --> C[Proceed to checkout]
-    C --> D[Select location and courier]
-    D --> E[Enter personal details]
-    E --> F[Choose COD or bank transfer]
-    F --> G[Generate order no. and save to Sheet]
-    G --> H[Create PDF]
-    H --> I[Redirect to WhatsApp]
+    A["Placed"] --> B["Accepted"]
+    B --> C["Ready"]
+    C --> D["Handed to Courier"]
+    D --> E["Delivered"]
 ```
+
+Administrators update order statuses through the order management section.
+
+Customers can check their current order status using their unique order number.
 
 ---
 
-## Order status lifecycle
+## Project Structure
 
-```mermaid
-flowchart LR
-    P[Placed] --> AC[Accepted]
-    AC --> R[Ready]
-    R --> CO[Handed to courier]
-    CO --> D[Delivered]
-```
-
-The admin updates the status in **Order management**. Customers see the current status on the **Order status** page using their order number.
-
----
-
-## Project structure
-
-> Update this tree to match your repository.
-
-```
-project-root/
-├── index.html          # Storefront and admin portal (#admin route)
+```text
+online-shop/
+│
+├── index.html
+│
 ├── css/
 │   └── style.css
+│
 ├── js/
-│   ├── app.js          # Routing, shared helpers
-│   ├── shop.js         # Items, filters, wishlist, cart
-│   ├── checkout.js     # Courier, details, payment, PDF, WhatsApp
-│   ├── status.js       # Order status lookup
-│   └── admin.js        # Item and order management
+│   ├── app.js
+│   ├── shop.js
+│   ├── cart.js
+│   ├── wishlist.js
+│   ├── checkout.js
+│   ├── status.js
+│   └── admin.js
+│
+├── assets/
+│   ├── logo/
+│   ├── icons/
+│   └── default-images/
+│
 ├── apps-script/
-│   └── Code.gs         # Google Apps Script API for the Sheet
+│   ├── Code.gs
+│   ├── Products.gs
+│   ├── Orders.gs
+│   ├── Admin.gs
+│   └── Drive.gs
+│
 └── README.md
 ```
 
 ---
 
-## Setup
+## Installation and Setup
 
-### 1. Create the Google Sheet
-1. Create a new Google Sheet.
-2. Add the tabs: `Items`, `Orders`, `Coupons + qty`, `Admin pass`.
-3. Add the column headers described in the [data model](#data-model-google-sheets).
+### 1. Create Google Sheets Database
 
-### 2. Set up Google Drive
-1. Create a folder for item pictures.
-2. Share the folder so images can be displayed (view access).
-3. Use each image's shareable link in the `Items` sheet.
+1. Create a new Google Spreadsheet.
+2. Create the following sheet tabs:
+   - `Items`
+   - `Orders`
+   - `Coupons + qty`
+   - `Admin pass`
+3. Add the required column headers.
+4. Keep the spreadsheet private.
 
-### 3. Deploy the API
-1. Open **Extensions → Apps Script** from the Sheet.
-2. Paste the contents of `apps-script/Code.gs`.
-3. Deploy as a **web app** and copy the URL.
+### 2. Configure Google Drive
 
-### 4. Configure the frontend
-Set these values in your config (for example at the top of `js/app.js`):
+1. Create a folder for product pictures.
+2. Configure suitable viewing permissions for product images.
+3. Upload product pictures.
+4. Store the corresponding image URLs in the Items sheet.
 
-```js
-const API_URL = "<your web app URL>";
-const WHATSAPP_NUMBER = "<country code + number, no + sign>";
+### 3. Configure Google Apps Script
+
+1. Open your Google Spreadsheet.
+2. Navigate to **Extensions → Apps Script**.
+3. Create the required script files.
+4. Implement the API functions.
+5. Configure spreadsheet and Drive access.
+6. Deploy the project as a Web App.
+7. Copy the deployment URL.
+
+### 4. Configure the Frontend
+
+Add the API configuration to your JavaScript configuration file.
+
+```javascript
+const API_URL = "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL";
+
+const WHATSAPP_NUMBER = "COUNTRY_CODE_AND_PHONE_NUMBER";
 ```
 
-### 5. Run
-Open `index.html` in a browser or host the folder on any static host (GitHub Pages, Netlify, and so on).
+### 5. Run the Application
+
+The frontend can be hosted using:
+
+- GitHub Pages
+- Netlify
+- Other static website hosting services
+
+Open the website URL to access the customer storefront.
+
+Open:
+
+```text
+https://your-website.com/#admin
+```
+
+to access the admin portal.
 
 ---
 
-## Admin portal
+## Admin Portal
 
-Open `index.html#admin` and enter the admin password.
+The admin portal is the management interface of the entire online shop.
 
-| Section | What you can do |
+| Section | Functionality |
 |---|---|
-| **Item manage** | Add and edit items, set price, cost, sub-category and picture |
-| **Order manage** | Accept, mark ready, hand over to courier, mark delivered, add extra cost, delete |
+| Dashboard | View shop statistics and summaries |
+| Products | Add, edit and delete products |
+| Categories | Manage product categories |
+| Inventory | Manage available stock |
+| Orders | View and manage customer orders |
+| Coupons | Create and manage discount coupons |
+| Settings | Manage shop configuration |
+
+All administrative changes are processed through Google Apps Script and stored in Google Sheets or Google Drive.
 
 ---
 
-## Security notes
+## Security
 
-- Do **not** expose the password in the page source. Verify the admin password inside the Apps Script and return only success or failure to the browser.
-- Restrict write actions (add item, change order status, delete) so they require a valid admin session.
-- Keep customer personal details out of publicly readable sheets or links.
-- Local storage is per browser. Customers clearing their browser data will lose cart, wishlist and saved details.
+- Keep the Google Spreadsheet private.
+- Do not expose administrator passwords in frontend JavaScript.
+- Verify administrator credentials on the Apps Script backend.
+- Use password hashing rather than storing plain-text passwords.
+- Validate all admin operations on the backend.
+- Restrict product creation, modification and deletion to authorized administrators.
+- Validate customer order information before saving.
+- Never trust prices, discounts or totals submitted by the browser; recalculate them on the backend.
+- Protect customer personal information.
+- Do not expose private Drive files or unrestricted spreadsheet access.
+- Use appropriate Google Apps Script deployment permissions.
+
+**Important:** A frontend-only password check is not secure. All sensitive operations must be validated by Google Apps Script.
 
 ---
 
-## Roadmap
+## Future Improvements
 
-- [ ] Automatic cost calculation for orders
-- [ ] Email or WhatsApp notification on status change
-- [ ] Sales and profit report from price and cost columns
-- [ ] Multiple images per item
+- [ ] Automatic product cost and profit calculations.
+- [ ] Email notifications for new orders.
+- [ ] WhatsApp order status notifications.
+- [ ] Sales and profit analytics dashboard.
+- [ ] Multiple pictures for each product.
+- [ ] Product reviews and ratings.
+- [ ] Customer accounts and order history.
+- [ ] Improved inventory management.
+- [ ] Automatic stock reduction after order acceptance.
+- [ ] Advanced product search.
+- [ ] Responsive mobile-first design.
+- [ ] Backup and recovery system.
 
 ---
 
 ## License
 
-`<Add your license, for example MIT>`
+Add your preferred license here (for example, MIT License).
+
+---
+
+**Project:** Online Shop  
+**Backend:** Google Sheets + Google Drive  
+**API:** Google Apps Script  
+**Frontend:** HTML, CSS and JavaScript
