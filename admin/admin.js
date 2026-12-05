@@ -374,7 +374,7 @@ function catApi(payload, from, to, okMsg) {
 //  1) if it already exists (any capital/small letters) -> just select it
 //  2) otherwise select it now, then SAVE it to the Sheet's Config tab (key CATEGORIES).
 // Config is read first and sent back unchanged except our row, so WhatsApp number,
-// Koko %, etc. are never lost.
+// other settings are never lost.
 async function addCategory() {
   const name = ($("#newCategoryInput").value || "").trim().replace(/\s+/g, " ");
   if (!name) return toast("Type a category name", "err");
@@ -739,11 +739,11 @@ function companyCard(c, i) {
   const box = (key, type, cls = "") => `<input class="input-box ${cls}" type="${type}" min="0" step="any" value="${esc(c[key])}" data-cx="cfield" data-i="${i}" data-k="${key}">`;
   // one table row per courier company (the function name stays the same so the rest of the code does not change)
   return `<tr class="${on ? "" : "off"}">
-    <td><span class="courier-number">#${i + 1}</span></td>
+    <td><span class="courier_number">#${i + 1}</span></td>
     <td><b>${esc(c.Name)}</b></td>
-    <td>${box("AdditionalCostKg", "number", "price")}</td>
-    <td>${box("COD_Fee", "number", "price")}</td>
-    <td class="acts-td"><button class="btn small" data-cx="editcourier" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger" data-cx="delcourier" data-i="${i}">${ico("trash")}Delete</button></td>
+    <td>${box("AdditionalCostKg", "number", "price rate_input")}</td>
+    <td>${box("COD_Fee", "number", "price rate_input")}</td>
+    <td class="actions_cell"><button class="btn small small_button edit_btn" data-cx="editcourier" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger small_button delete_btn" data-cx="delcourier" data-i="${i}">${ico("trash")}Delete</button></td>
   </tr>`;
 }
 /* ---------- 2) Areas & Prices ---------- */
@@ -755,33 +755,33 @@ function areaRows() {
     html += `<tr class="${shopOn(a.InShop) ? "" : "off"}"><td><b>${esc(a.AreaName)}</b></td>`;
     S.couriers.forEach(c => {
       const p = num(a.Prices[c.Name]);
-      html += `<td><input class="input-box price ${p ? "" : "zero"}" type="number" min="0" step="any" value="${p}" data-cx="aprice" data-i="${i}" data-c="${esc(c.Name)}"></td>`;
+      html += `<td><input class="input-box price rate_input ${p ? "" : "zero"}" type="number" min="0" step="any" value="${p}" data-cx="aprice" data-i="${i}" data-c="${esc(c.Name)}"></td>`;
     });
-    html += `<td><label class="toggle-switch"><input type="checkbox" data-cx="ashop" data-i="${i}" ${shopOn(a.InShop) ? "checked" : ""}><i></i></label></td>
-      <td class="acts-td"><button class="btn small" data-cx="editarea" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger" data-cx="delarea" data-i="${i}">${ico("trash")}Delete</button></td></tr>`;
+    html += `<td><label class="toggle-switch"><input class="shop_toggle" type="checkbox" data-cx="ashop" data-i="${i}" ${shopOn(a.InShop) ? "checked" : ""}><i></i></label></td>
+      <td class="actions_cell"><button class="btn small small_button edit_btn" data-cx="editarea" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger small_button delete_btn" data-cx="delarea" data-i="${i}">${ico("trash")}Delete</button></td></tr>`;
   });
   if (!html) html = `<tr><td colspan="${S.couriers.length + 3}" class="muted" style="text-align:center;padding:30px">${S.areas.length ? "No areas match your search." : "No areas yet — add your first area above."}</td></tr>`;
   return html;
 }
 // fillCouriers(): fills the Couriers page (layout is in admin.html -> #page-couriers)
 function fillCouriers() {
-  $("#companyCount").textContent = S.couriers.length;
-  $("#areaCount").textContent = S.areas.length;
-  document.querySelectorAll(".courier-tab").forEach(pill => pill.classList.toggle("on", pill.dataset.val === S.cTab));
-  $("#companiesSection").classList.toggle("hidden", S.cTab !== "companies");
-  $("#areasSection").classList.toggle("hidden", S.cTab !== "areas");
+  $("#company_count").textContent = S.couriers.length;
+  $("#area_count").textContent = S.areas.length;
+  document.querySelectorAll(".tab_button").forEach(pill => pill.classList.toggle("on", pill.dataset.val === S.cTab));
+  $("#courier_page").classList.toggle("hidden", S.cTab !== "companies");
+  $("#district_page").classList.toggle("hidden", S.cTab !== "areas");
 
   // company cards
   let cards = "";
   S.couriers.forEach((c, i) => { cards += companyCard(c, i) });
-  $("#courierGrid").innerHTML = cards;
-  $("#courierEmptyMessage").classList.toggle("hidden", S.couriers.length > 0);
+  $("#courier_table_body").innerHTML = cards;
+  $("#courier_empty_message").classList.toggle("hidden", S.couriers.length > 0);
 
   // areas table: one price column for each courier
   let head = "<tr><th>Area name</th>";
   S.couriers.forEach(c => { head += `<th>${esc(c.Name)} <small>(1st kg)</small></th>` });
-  $("#areaTableHead").innerHTML = head + "<th>In shop</th><th>Action</th></tr>";
-  $("#areaTableBody").innerHTML = areaRows();
+  $("#district_table_head").innerHTML = head + "<th>In shop</th><th>Action</th></tr>";
+  $("#district_table_body").innerHTML = areaRows();
 }
 
 /* =====================================================================  ACTIONS  */
@@ -856,7 +856,7 @@ document.addEventListener("submit", e => {
   if (f.dataset.cxform === "addcourier") addCourier(f); else addArea(f);
 });
 document.addEventListener("input", e => {
-  if (S.tab === "couriers" && e.target.id === "areaSearchInput") { S.aq = e.target.value; $("#areaTableBody").innerHTML = areaRows() }
+  if (S.tab === "couriers" && e.target.id === "area_search_input") { S.aq = e.target.value; $("#district_table_body").innerHTML = areaRows() }
 });
 document.addEventListener("change", e => {
   const t = e.target;
@@ -903,36 +903,36 @@ function saveCouponsTbl() {
 const cpLabel = c => c.Type === "percent" ? c.Value + "% off" : c.Type === "fixed" ? money(c.Value) + " off" : "Free delivery";
 // Redraws only the coupon list (so a background refresh never wipes the form you are typing in).
 function renderCpGrid() {
-  const list = $("#couponGrid"); if (!list) return;
-  $("#couponCount").textContent = S.coupons.length;
-  list.closest(".area-table-card").classList.toggle("hidden", !S.coupons.length);   // hide the whole table when there are no coupons
+  const list = $("#coupon_table_body"); if (!list) return;
+  $("#coupon_count").textContent = S.coupons.length;
+  list.closest(".table_container").classList.toggle("hidden", !S.coupons.length);   // hide the whole table when there are no coupons
   // one table row per coupon
   list.innerHTML = S.coupons.map((c, i) => `<tr class="${c.Active ? "" : "off"}">
       <td class="mono"><b>${esc(c.Code)}</b></td>
       <td>${esc(cpLabel(c))}</td>
       <td>${c.MinOrder ? money(c.MinOrder) : "No minimum"}</td>
       <td>${c.Payment === "ALL" ? "All methods" : esc(c.Payment) + " only"}</td>
-      <td class="acts-td"><button class="btn small" data-cx="editcp" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger" data-cx="delcp" data-i="${i}">${ico("trash")}Delete</button></td>
+      <td class="actions_cell"><button class="btn small small_button edit_btn" data-cx="editcp" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger small_button delete_btn" data-cx="delcp" data-i="${i}">${ico("trash")}Delete</button></td>
     </tr>`).join("");
-  $("#couponEmptyMessage").classList.toggle("hidden", S.coupons.length > 0);
+  $("#coupon_empty_message").classList.toggle("hidden", S.coupons.length > 0);
 }
 
 // put a coupon into the form (edit) or clear it (new)
 function setCouponForm(c) {
-  const f = $("#couponForm").elements;
+  const f = $("#coupon_form").elements;
   f.code.value = c ? c.Code : ""; f.code.readOnly = !!c; f.type.value = c ? c.Type : "percent";
   f.value.value = c && c.Value ? c.Value : ""; f.min.value = c && c.MinOrder ? c.MinOrder : "";
   f.pay.value = c ? c.Payment : "ALL";
-  $("#couponTitle").textContent = c ? "Edit coupon " + c.Code : "Coupon / Voucher Codes";
-  $("#couponSubmitText").textContent = c ? "Update Coupon" : "Create Coupon";
-  $("#couponCancelButton").classList.toggle("hidden", !c); cpTypeUI();
+  $("#coupon_title").textContent = c ? "Edit coupon " + c.Code : "Coupon / Voucher Codes";
+  $("#coupon_submit_text").textContent = c ? "Update Coupon" : "Create Coupon";
+  $("#coupon_cancel_btn").classList.toggle("hidden", !c); cpTypeUI();
 }
 // cpTypeUI(): in the coupon form, shows/hides the value box and changes its label (%, LKR, or none for free delivery).
 function cpTypeUI() {
-  const t = $("#couponType").value;
-  $("#couponValueField").classList.toggle("hidden", t === "freeship");
-  $("#couponValueLabel").textContent = t === "percent" ? "Discount Value (%)" : "Discount Value (LKR)";
-  $("#couponValueField input").placeholder = t === "percent" ? "e.g. 10" : "e.g. 200";
+  const t = $("#discount_type").value;
+  $("#discount_value_group").classList.toggle("hidden", t === "freeship");
+  $("#discount_label").textContent = t === "percent" ? "Discount Value (%)" : "Discount Value (LKR)";
+  $("#discount_value_group input").placeholder = t === "percent" ? "e.g. 10" : "e.g. 200";
 }
 /* ---------- actions ---------- */
 async function saveCoupon(f) {
@@ -958,7 +958,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-cx]"); if (!b || S.tab !== "coupons") return;
   const a = b.dataset.cx, i = Number(b.dataset.i);
   if (a === "cpcancel") { S.cpEdit = null; setCouponForm(null) }
-  else if (a === "editcp") { S.cpEdit = S.coupons[i].Code; setCouponForm(S.coupons[i]); $("#couponForm").scrollIntoView({ behavior: "smooth", block: "center" }) }
+  else if (a === "editcp") { S.cpEdit = S.coupons[i].Code; setCouponForm(S.coupons[i]); $("#coupon_form").scrollIntoView({ behavior: "smooth", block: "center" }) }
   else if (a === "delcp") deleteCoupon(i);
 });
 document.addEventListener("submit", e => {
@@ -968,7 +968,7 @@ document.addEventListener("submit", e => {
 document.addEventListener("change", e => {
   const t = e.target;
   if (S.tab !== "coupons") return;
-  if (t.id === "couponType") return cpTypeUI();
+  if (t.id === "discount_type") return cpTypeUI();
   if (t.dataset.cpon !== undefined) { const c = S.coupons[+t.dataset.cpon]; if (!c) return; c.Active = t.checked; renderCpGrid(); saveCouponsTbl() }
 });
 
@@ -977,7 +977,7 @@ document.addEventListener("change", e => {
    Money rules (same as the shop's app.js):
       Declined        -> nothing counted
       Delivery Failed -> no income, loss = delivery fee + additional cost
-      Others          -> revenue (total - koko fee) - items cost - additional cost
+      Others          -> revenue (total) - items cost - additional cost
    Writes touch ONE order row (updateOrder / deleteOrder in Code.gs).
    ===================================================================== */
 const STATUSES = ["To be processed", "Order Accept", "Ready", "Hand over to courier", "Delivered", "Delivery Failed", "Declined"];
@@ -989,11 +989,11 @@ function costs(o) {
   let items = []; try { items = JSON.parse(o.ItemsJSON || "[]") } catch (e) {}
   if (!Array.isArray(items)) items = [];
   const itemsCostRaw = items.reduce((s, i) => s + num(i.cost) * (num(i.qty) || 1), 0);
-  const extraRaw = num(o.AdditionalCost), fee = num(o.CourierFee), total = num(o.Total), koko = num(o.KokoFee);
-  if (o.Status === "Declined") return { items, mode: "declined", paid: 0, koko: 0, revenue: 0, itemsCost: 0, delivery: 0, extra: 0, profit: 0, extraRaw };
-  if (o.Status === "Delivery Failed") return { items, mode: "failed", paid: 0, koko: 0, revenue: 0, itemsCost: 0, delivery: fee, extra: extraRaw, profit: -(fee + extraRaw), extraRaw };
-  const revenue = total - koko;
-  return { items, mode: "normal", paid: total, koko, revenue, itemsCost: itemsCostRaw, delivery: 0, extra: extraRaw, profit: revenue - itemsCostRaw - extraRaw, extraRaw };
+  const extraRaw = num(o.AdditionalCost), fee = num(o.CourierFee), total = num(o.Total);
+  if (o.Status === "Declined") return { items, mode: "declined", paid: 0, revenue: 0, itemsCost: 0, delivery: 0, extra: 0, profit: 0, extraRaw };
+  if (o.Status === "Delivery Failed") return { items, mode: "failed", paid: 0, revenue: 0, itemsCost: 0, delivery: fee, extra: extraRaw, profit: -(fee + extraRaw), extraRaw };
+  const revenue = total;
+  return { items, mode: "normal", paid: total, revenue, itemsCost: itemsCostRaw, delivery: 0, extra: extraRaw, profit: revenue - itemsCostRaw - extraRaw, extraRaw };
 }
 // toWa(): turns a Sri Lankan phone number into the international form WhatsApp links need (94XXXXXXXXX).
 const toWa = n => { let d = String(n || "").replace(/\D/g, ""); if (!d) return ""; if (d.startsWith("00")) d = d.slice(2); if (d.startsWith("0")) d = "94" + d.slice(1); else if (d.length === 9) d = "94" + d; return d.length >= 9 ? d : "" };
@@ -1113,7 +1113,7 @@ function openOrder(id, keep = false) {
   drawer.innerHTML = `
   <div class="drawer-header"><div style="flex:1;min-width:0">
       <div class="small-note mono">${esc(o.Date || "")}</div><h3 class="mono"><span data-copy="${esc(o.OrderID)}" title="Click to copy" style="cursor:pointer">${esc(o.OrderID)}</span></h3>
-      <div style="margin-top:8px"><span class="tag ${o.PaymentMethod === "Koko" ? "koko" : ""}">${esc(o.PaymentMethod || "COD")}</span></div></div>
+      <div style="margin-top:8px"><span class="tag">${esc(o.PaymentMethod || "COD")}</span></div></div>
     <button class="icon-btn" data-act="close" title="Close">${ico("x")}</button></div>
   <div class="drawer-body">
     <div class="drawer-section"><h5>Customer</h5>
@@ -1126,11 +1126,9 @@ function openOrder(id, keep = false) {
     <div class="drawer-section"><h5>Money</h5>
       <div class="key-value"><span>Courier (${esc(o.CourierName || "—")})</span><span>${money(o.CourierFee)}</span></div>
       ${num(o.Discount) > 0 ? `<div class="key-value"><span>Voucher ${esc(o.CouponCode)}</span><span class="neg">− ${money(o.Discount)}</span></div>` : ""}
-      ${num(o.KokoSurcharge) > 0 ? `<div class="key-value"><span>Koko service charge</span><span>+ ${money(o.KokoSurcharge)}</span></div>` : ""}
       <div class="key-value total"><span>Customer total</span><span>${money(o.Total)}</span></div>
       <div style="height:10px"></div>
       ${c.mode === "declined" ? `<p class="muted">Declined — not counted in income.</p>` : `
-        ${c.koko ? `<div class="key-value"><span>Koko fee</span><span class="neg">− ${money(c.koko)}</span></div>` : ""}
         ${c.mode === "normal" ? `<div class="key-value"><span>Revenue received</span><span>${money(c.revenue)}</span></div><div class="key-value"><span>Items cost</span><span class="neg">− ${money(c.itemsCost)}</span></div>` : `<div class="key-value"><span>Failed delivery fee</span><span class="neg">− ${money(c.delivery)}</span></div>`}
         ${c.extra ? `<div class="key-value"><span>Additional cost</span><span class="neg">− ${money(c.extra)}</span></div>` : ""}
         <div class="key-value total"><span>${c.profit < 0 ? "Net loss" : "Net profit"}</span><span class="${c.profit < 0 ? "neg" : "pos"}">${money(c.profit)}</span></div>`}

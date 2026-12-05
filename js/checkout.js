@@ -201,10 +201,7 @@ function populateCheckoutDistricts() {
   if (keep) sel.value = keep;
 }
 
-// ==================== KOKO + VOUCHERS ====================
-// Koko: customer ගෙවන මුදලට service charge (default 14%) එකතු වෙනවා.
-//       අපිට ලැබෙන්නේ ඒ මුදලින් Koko fee (default 12%) අඩු කරපු ප්‍රමාණයයි.
-// Percent දෙක Admin > Coupon Manage > "Koko Payment Settings" වලින් වෙනස් කරන්න පුළුවන්.
+// ==================== VOUCHERS ====================
 function getConfigNumber(key, fallback) {
   const row = ((storeData && storeData.config) || []).find(c => c.Key === key);
   if (row && row.Value !== "" && row.Value !== null && row.Value !== undefined && !isNaN(Number(row.Value))) return Number(row.Value);
@@ -218,9 +215,9 @@ function getPayMethod() {
 
 let appliedCoupon = null;   // customer apply කරපු voucher එක
 
-// Voucher එක අදාළ වෙන payment method: "All" | "COD" | "Bank Transfer" | "Koko"
+// Voucher එක අදාළ වෙන payment method: "All" | "COD" | "Bank Transfer"
 function payLabel(m) {
-  return { "COD": "Cash on Delivery (COD)", "Bank Transfer": "Bank Transfer", "Koko": "Koko" }[m] || m;
+  return { "COD": "Cash on Delivery (COD)", "Bank Transfer": "Bank Transfer" }[m] || m;
 }
 
 // Voucher discount (Code.gs එකේ couponDiscount_() එකත් එක්ක සමානයි)
@@ -243,8 +240,7 @@ function couponDiscount(c, itemsTotal, courierFee, payMethod) {
 function computeCharges(itemsTotal, courierFee, payMethod, coupon) {
   const cd = couponDiscount(coupon, itemsTotal, courierFee, payMethod);
   const base = itemsTotal + courierFee - cd.discount;
-  const surcharge = payMethod === "Koko" ? Math.round(base * getConfigNumber("KOKO_SURCHARGE_PERCENT", 14) / 100) : 0;
-  return { discount: cd.discount, reason: cd.reason, surcharge, total: base + surcharge };
+  return { discount: cd.discount, reason: cd.reason, total: base };
 }
 
 function couponTypeText(c) {
@@ -302,7 +298,6 @@ function updateStep3Totals() {
   const pay = getPayMethod();
   const fee = selectedCourier ? Number(selectedCourier.fee) || 0 : 0;
   const ch = computeCharges(totals.subtotal, fee, pay, appliedCoupon);
-  const pct = getConfigNumber("KOKO_SURCHARGE_PERCENT", 14);
   const setText = (id, t) => { const el = document.getElementById(id); if (el) el.innerText = t; };
   const show = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle("hidden", !on); };
 
@@ -312,14 +307,6 @@ function updateStep3Totals() {
 
   show("step3DiscountRow", ch.discount > 0);
   setText("step3Discount", `- LKR ${ch.discount.toLocaleString()}`);
-
-  show("step3KokoRow", pay === "Koko");
-  setText("step3KokoLabel", `Koko Service Charge (${pct}%):`);
-  setText("step3Koko", `LKR ${ch.surcharge.toLocaleString()}`);
-
-  show("kokoNote", pay === "Koko");
-  setText("kokoNotePct", `${pct}%`);
-  setText("kokoCardPct", `+${pct}%`);
 
   renderCouponMessage();
   const note = document.getElementById("step3CouponNote");
@@ -466,12 +453,11 @@ async function finalizeOrder() {
   const payRadio = document.querySelector('input[name="payMethod"]:checked');
   const payMethod = payRadio ? payRadio.value : "COD";
 
-  // Voucher + Koko ගණනය (Sheets mode එකේදී server එක නැවත ගණනය කරනවා)
+  // Voucher ගණනය (Sheets mode එකේදී server එක නැවත ගණනය කරනවා)
   const ch = computeCharges(totals.subtotal, Number(selectedCourier.fee) || 0, payMethod, appliedCoupon);
   if (appliedCoupon && ch.reason) {
     return notify("Your voucher cannot be used: " + ch.reason + "\nGo back to the cart to remove it, or change the payment method.");
   }
-  const kokoFee = payMethod === "Koko" ? Math.round(ch.total * getConfigNumber("KOKO_FEE_PERCENT", 12) / 100) : 0;
 
   let order = {
     OrderID: "TIE-" + Math.floor(100000 + Math.random() * 900000),
@@ -490,9 +476,7 @@ async function finalizeOrder() {
     TrackingNumber: "",
     Status: "Placed",
     CouponCode: ch.discount > 0 ? appliedCoupon.Code : "",
-    Discount: ch.discount,
-    KokoSurcharge: ch.surcharge,
-    KokoFee: kokoFee
+    Discount: ch.discount
   };
 
   // The order goes to the Google Sheet. The server re-calculates the prices and returns the real Order ID.
@@ -541,8 +525,7 @@ ${itemLines}
 *Courier:* ${order.CourierName}
 *Items Total:* LKR ${itemsTotal.toLocaleString()}${Number(order.Discount) > 0 ? `
 *Voucher (${order.CouponCode}):* - LKR ${Number(order.Discount).toLocaleString()}` : ""}
-*Courier Fee:* LKR ${courierFee.toLocaleString()}${Number(order.KokoSurcharge) > 0 ? `
-*Koko Service Charge:* LKR ${Number(order.KokoSurcharge).toLocaleString()}` : ""}
+*Courier Fee:* LKR ${courierFee.toLocaleString()}
 *GRAND TOTAL: LKR ${grandTotal.toLocaleString()}*`;
   const waUrl = `https://wa.me/${sellerWa}?text=${encodeURIComponent(msg)}`;
 

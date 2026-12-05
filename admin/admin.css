@@ -195,12 +195,14 @@ img.icon {
   background: var(--surface2);
   border-color: var(--border2);
 }
-.field {
+.field,
+.form_group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.field label {
+.field label,
+.form_group label {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -682,10 +684,6 @@ main {
   text-transform: uppercase;
   border: 1px solid var(--border2);
   color: var(--muted);
-}
-.tag.koko {
-  color: var(--warn);
-  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
 }
 .tag.new {
   background: var(--accent);
@@ -1571,13 +1569,13 @@ select.input-box {
 .empty.compact {
   padding: 30px;
 }
-.coupon-form {
+#coupon_form {
   padding: 16px;
   border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
 }
-.coupon-form h4 {
+#coupon_form h4 {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1599,7 +1597,7 @@ select.input-box {
 .form-grid.g-area {
   grid-template-columns: 200px 1fr;
 }
-.coupon-form .hint {
+#coupon_form .hint {
   margin: 10px 0 0;
 }
 .btn-row {
@@ -1623,7 +1621,7 @@ input[name="code"] {
   border-color: color-mix(in srgb, var(--danger) 55%, transparent);
   background: color-mix(in srgb, var(--danger) 8%, var(--surface));
 }
-.acts-td {
+.actions_cell {
   white-space: nowrap;
 }
 
@@ -1817,13 +1815,13 @@ input[name="code"] {
 }
 
 /* ================= COURIERS v2: Companies · Areas & Prices ================= */
-.courier-tabs {
+.main_tabs {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
   margin: 0 0 18px;
 }
-.courier-tab {
+.tab_button {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -1835,32 +1833,32 @@ input[name="code"] {
   font-size: 13.5px;
   transition: 0.16s;
 }
-.courier-tab .dot {
+.tab_button .dot {
   animation: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
   background: var(--accent);
 }
-.courier-tab b {
+.tab_button b {
   font-weight: 700;
   color: var(--muted);
   font-size: 12.5px;
 }
-.courier-tab:hover {
+.tab_button:hover {
   border-color: var(--border2);
   background: var(--surface2);
 }
-.courier-tab.on {
+.tab_button.on {
   background: var(--solid);
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
-.courier-panel {
+.form_container {
   padding: 20px 22px;
   margin-bottom: 16px;
 }
-.courier-panel-header {
+.section_heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1868,63 +1866,63 @@ input[name="code"] {
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
-.courier-panel-header h3 {
+.section_heading h3 {
   display: flex;
   align-items: center;
   gap: 9px;
   font-size: 15.5px;
   font-weight: 700;
 }
-.panel-note {
+.panel_note {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
-.text-link-button {
+.text_link_button {
   font-weight: 800;
   color: var(--text);
   text-decoration: none;
   cursor: pointer;
 }
-.text-link-button:hover {
+.text_link_button:hover {
   color: var(--accent);
   text-decoration: underline;
 }
-.courier-add-form {
+#courier_form {
   display: grid;
   grid-template-columns: minmax(150px, 1.6fr) repeat(2, minmax(90px, 0.75fr)) auto;
   gap: 12px;
   align-items: end;
 }
-.area-add-form {
+#district_form {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px 14px;
 }
-.area-add-form > div:last-child {
+#district_form > div:last-child {
   grid-column: 1/-1;
 }
-.courier-footnote {
+.courier_footnote {
   font-size: 12.5px;
   color: var(--muted);
   margin: 14px 4px 0;
 }
 @media (max-width: 1180px) {
-  .courier-add-form {
+  #courier_form {
     grid-template-columns: repeat(3, 1fr);
   }
-  .courier-add-form .btn {
+  #courier_form .btn {
     justify-content: center;
   }
 }
 @media (max-width: 640px) {
-  .courier-add-form {
+  #courier_form {
     grid-template-columns: 1fr 1fr;
   }
-  .area-add-form {
+  #district_form {
     grid-template-columns: 1fr;
   }
-  .courier-panel {
+  .form_container {
     padding: 16px;
   }
 }
@@ -1965,7 +1963,7 @@ input[name="code"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.courier-number {
+.courier_number {
   padding: 3px 9px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--accent) 14%, var(--solid));
@@ -1988,11 +1986,11 @@ input[name="code"] {
   flex-wrap: wrap;
 }
 .courier-card-actions .btn,
-.acts-td .btn {
+.actions_cell .btn {
   background: var(--solid);
 }
 .courier-card-actions .btn.danger,
-.acts-td .btn.danger {
+.actions_cell .btn.danger {
   background: color-mix(in srgb, var(--danger) 5%, var(--solid));
 }
 /* big green on/off switch */
@@ -2033,12 +2031,12 @@ input[name="code"] {
 }
 
 /* tables */
-.area-search-box {
+.search_box {
   position: relative;
   max-width: 520px;
   margin: 0 0 14px;
 }
-.area-search-box img.icon {
+.search_box img.icon {
   position: absolute;
   left: 15px;
   top: 50%;
@@ -2047,67 +2045,67 @@ input[name="code"] {
   height: 17px;
   opacity: 0.7;
 }
-.area-search-box .input-box {
+.search_box .input-box {
   padding: 13px 14px 13px 44px;
   background: var(--solid);
 }
-.area-table-card {
+.table_container {
   padding: 0;
   overflow: hidden;
   background: var(--solid);
 }
-.area-table {
+.table_container table {
   min-width: 880px;
 }
-.area-table th {
+.table_container table th {
   background: var(--solid);
   position: static;
   padding: 15px 14px;
 }
-.area-table th small {
+.table_container table th small {
   font-weight: 600;
   color: var(--faint);
   text-transform: none;
   letter-spacing: 0;
   font-size: 11.5px;
 }
-.area-table td {
+.table_container table td {
   padding: 12px 14px;
   border-bottom: 1px solid var(--border);
 }
-.area-table tbody tr:last-child td {
+.table_container table tbody tr:last-child td {
   border-bottom: 0;
 }
-.area-table tr.off td {
+.table_container table tr.off td {
   opacity: 0.6;
 }
-.area-table tr.off td:last-child,
-.area-table tr.off td:nth-last-child(2) {
+.table_container table tr.off td:last-child,
+.table_container table tr.off td:nth-last-child(2) {
   opacity: 1;
 }
-.area-table .small-note {
+.table_container table .small-note {
   font-size: 12px;
   color: var(--muted);
   margin-top: 1px;
 }
-.area-table td .input-box {
+.table_container table td .input-box {
   width: 100px;
   padding: 8px 10px;
   border-radius: 10px;
   background: var(--solid);
 }
-.area-table td .input-box.price {
+.table_container table td .input-box.price {
   width: 112px;
 }
-.area-table td .input-box.zero {
+.table_container table td .input-box.zero {
   border-color: var(--border);
   background: var(--solid);
   color: var(--faint);
 }
-.acts-td {
+.actions_cell {
   white-space: nowrap;
 }
-.acts-td .btn + .btn {
+.actions_cell .btn + .btn {
   margin-left: 6px;
 }
 
@@ -2176,12 +2174,8 @@ input[name="code"] {
 }
 
 
-/* ---------- courier table + orders table (they reuse .area-table) ---------- */
-.courier-table td .input-box.link-input {
-  width: 100%;
-  min-width: 240px;
-}
-.courier-table .courier-number {
+/* ---------- courier table + orders table (they reuse .table_container table) ---------- */
+#courier_page .courier_number {
   font-weight: 700;
   color: var(--muted);
 }

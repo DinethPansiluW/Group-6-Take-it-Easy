@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=5">
+  <link rel="stylesheet" href="admin.css?v=7">
 </head>
 
 <body>
@@ -106,7 +106,6 @@
             <option value="All">All payments</option>
             <option value="COD">COD</option>
             <option value="Bank Transfer">Bank Transfer</option>
-            <option value="Koko">Koko</option>
           </select>
           <select class="input-box" data-of="oCourier" id="orderCourierSelect">
             <option value="All">All couriers</option>
@@ -119,9 +118,9 @@
         </div>
 
         <!-- orders table: the rows are added to the tbody by admin.js (click a row to open the order) -->
-        <section class="glass area-table-card">
+        <section class="glass table_container">
           <div class="table-wrapper">
-            <table class="area-table order-table">
+            <table class="order-table">
               <thead>
                 <tr><th>Order ID</th><th>Customer</th><th>Date</th><th>District</th><th>Items</th><th>Courier</th><th>Payment</th><th>Total</th></tr>
               </thead>
@@ -200,70 +199,70 @@
       <section class="page hidden" id="page-couriers">
 
         <!-- two small tabs -->
-        <div class="courier-tabs">
-          <button class="courier-tab on" data-cx="ctab" data-val="companies"><i class="dot"></i>Companies <b id="companyCount">0</b></button>
-          <button class="courier-tab" data-cx="ctab" data-val="areas"><i class="dot"></i>Areas &amp; Prices <b id="areaCount">0</b></button>
+        <div class="main_tabs">
+          <button class="tab_button on" data-cx="ctab" data-val="companies"><i class="dot"></i>Companies <b id="company_count">0</b></button>
+          <button class="tab_button" data-cx="ctab" data-val="areas"><i class="dot"></i>Areas &amp; Prices <b id="area_count">0</b></button>
         </div>
 
         <!-- ---- Companies ---- -->
-        <div id="companiesSection">
-          <section class="glass courier-panel">
-            <div class="courier-panel-header">
+        <div id="courier_page">
+          <section class="glass form_container">
+            <div class="section_heading">
               <h3><img class="icon" src="resource/svg/plus.svg" alt="">Add courier company</h3>
-              <span class="panel-note">prices per area are set in <button type="button" class="text-link-button" data-cx="ctab" data-val="areas">Areas &amp; Prices</button></span>
+              <span class="panel_note">prices per area are set in <button type="button" class="text_link_button" data-cx="ctab" data-val="areas">Areas &amp; Prices</button></span>
             </div>
-            <form class="courier-add-form" data-cxform="addcourier" autocomplete="off">
-              <div class="field"><label>Company name *</label><input class="input-box" name="name" maxlength="40" placeholder="e.g. Pronto" required></div>
-              <div class="field"><label>Extra kg cost</label><input class="input-box" name="extra" type="number" min="0" step="any" value="0"></div>
-              <div class="field"><label>COD fee</label><input class="input-box" name="cod" type="number" min="0" step="any" value="0"></div>
-              <button class="btn primary" type="submit"><img class="icon" src="resource/svg/plus.svg" alt="">Add company</button>
+            <form id="courier_form" data-cxform="addcourier" autocomplete="off">
+              <div class="form_group"><label for="courier_name">Courier Name *</label><input class="input-box" id="courier_name" name="name" maxlength="40" placeholder="e.g. Pronto" required></div>
+              <div class="form_group"><label for="extra_cost">Extra cost / Extra kg (LKR)</label><input class="input-box" id="extra_cost" name="extra" type="number" min="0" step="any" value="0"></div>
+              <div class="form_group"><label for="cod_extra_cost">COD Extra Fee (LKR)</label><input class="input-box" id="cod_extra_cost" name="cod" type="number" min="0" step="any" value="0"></div>
+              <button class="btn primary add_button" id="courier_add_btn" type="submit"><img class="icon" src="resource/svg/plus.svg" alt="">Add Courier</button>
             </form>
           </section>
 
           <!-- courier companies table: the rows are added to the tbody by admin.js -->
-          <section class="glass area-table-card">
+          <section class="glass table_container">
             <div class="table-wrapper">
-              <table class="area-table courier-table">
+              <table>
                 <thead>
                   <tr><th>#</th><th>Courier</th><th>Extra kg cost (Rs.)</th><th>COD fee (Rs.)</th><th>Actions</th></tr>
                 </thead>
-                <tbody id="courierGrid"></tbody>
+                <tbody id="courier_table_body"></tbody>
               </table>
             </div>
           </section>
-          <div class="glass empty compact hidden" id="courierEmptyMessage">
+          <div class="glass empty compact hidden" id="courier_empty_message">
             <img class="icon" src="resource/svg/building.svg" alt="">
             <p class="muted">No courier companies yet — add your first one above.</p>
           </div>
         </div>
 
         <!-- ---- Areas & Prices ---- -->
-        <div id="areasSection" class="hidden">
-          <section class="glass courier-panel">
-            <div class="courier-panel-header">
+        <div id="district_page" class="hidden">
+          <section class="glass form_container">
+            <div class="section_heading">
               <h3><img class="icon" src="resource/svg/pin.svg" alt="">Delivery areas &amp; courier prices</h3>
-              <span class="panel-note">1st kg price per courier · <b>0</b> = that courier does not deliver there</span>
+              <span class="panel_note">1st kg price per courier · <b>0</b> = that courier does not deliver there</span>
             </div>
-            <form class="area-add-form" data-cxform="addarea" autocomplete="off">
-              <div class="field"><label>Area name *</label><input class="input-box" name="name" maxlength="60" placeholder="e.g. Colombo 1–15, Gampaha, Kandy" required></div>
-              <div><button class="btn primary" type="submit"><img class="icon" src="resource/svg/plus.svg" alt="">Add area</button></div>
+            <form id="district_form" data-cxform="addarea" autocomplete="off">
+              <div class="form_group"><label for="area_name">Area Name *</label><input class="input-box" id="area_name" name="name" maxlength="60" placeholder="e.g. Colombo 1–15, Gampaha, Kandy" required></div>
+              <div><button class="btn primary add_button" id="district_add_btn" type="submit"><img class="icon" src="resource/svg/plus.svg" alt="">Add area</button></div>
             </form>
           </section>
 
-          <div class="area-search-box">
+          <div class="search_box">
             <img class="icon" src="resource/svg/search.svg" alt="">
-            <input class="input-box" id="areaSearchInput" placeholder="Search areas…" autocomplete="off">
+            <input class="input-box" id="area_search_input" placeholder="Search areas…" autocomplete="off">
           </div>
 
-          <section class="glass area-table-card">
+          <section class="glass table_container">
             <div class="table-wrapper">
-              <table class="area-table">
-                <thead id="areaTableHead"></thead>
-                <tbody id="areaTableBody"></tbody>
+              <table>
+                <thead id="district_table_head"></thead>
+                <tbody id="district_table_body"></tbody>
               </table>
             </div>
           </section>
-          <p class="courier-footnote">Prices are saved automatically when you leave a field. Customers choose an <b>area</b> and the courier prices you set here are used for their delivery.</p>
+          <p class="courier_footnote">Prices are saved automatically when you leave a field. Customers choose an <b>area</b> and the courier prices you set here are used for their delivery.</p>
         </div>
       </section>
 
@@ -271,51 +270,50 @@
       <!-- ================= TAB 5: COUPONS ================= -->
       <section class="page hidden" id="page-coupons">
 
-        <section class="glass panel">
-          <h3><img class="icon" src="resource/svg/ticket.svg" alt=""><span id="couponTitle">Coupon / Voucher Codes</span><small>Percentage · Fixed · Min order · Free delivery</small></h3>
+        <section class="glass panel form_container">
+          <h3 class="section_heading"><img class="icon" src="resource/svg/ticket.svg" alt=""><span id="coupon_title">Coupon / Voucher Codes</span><small>Percentage · Fixed · Min order · Free delivery</small></h3>
 
-          <form class="coupon-form" id="couponForm" data-cxform="coupon" autocomplete="off">
+          <form id="coupon_form" data-cxform="coupon" autocomplete="off">
             <div class="form-grid grid-3-columns">
-              <div class="field"><label>Coupon Code *</label><input class="input-box mono" name="code" placeholder="COUPON CODE (E.G. SAVE10)" maxlength="20" required></div>
-              <div class="field"><label>Discount Type</label>
-                <select class="input-box" name="type" id="couponType">
+              <div class="form_group"><label for="coupon_code">Coupon Code *</label><input class="input-box mono" id="coupon_code" name="code" placeholder="COUPON CODE (E.G. SAVE10)" maxlength="20" required></div>
+              <div class="form_group"><label for="discount_type">Discount Type</label>
+                <select class="input-box" name="type" id="discount_type">
                   <option value="percent">Percentage Discount (%)</option>
                   <option value="fixed">Fixed Amount (LKR)</option>
                   <option value="freeship">Free Delivery</option>
                 </select>
               </div>
-              <div class="field" id="couponValueField"><label id="couponValueLabel">Discount Value</label><input class="input-box" name="value" type="number" min="0" step="any" placeholder="e.g. 10 or 200"></div>
-              <div class="field"><label>Min Order Amount (LKR)</label><input class="input-box" name="min" type="number" min="0" placeholder="e.g. 2000 (blank = none)"></div>
-              <div class="field"><label>Payment Methods</label>
-                <select class="input-box" name="pay">
+              <div class="form_group" id="discount_value_group"><label id="discount_label">Discount Value</label><input class="input-box" id="discount_value" name="value" type="number" min="0" step="any" placeholder="e.g. 10 or 200"></div>
+              <div class="form_group"><label for="min_order_amount">Min Order Amount (LKR)</label><input class="input-box" id="min_order_amount" name="min" type="number" min="0" placeholder="e.g. 2000 (blank = none)"></div>
+              <div class="form_group"><label for="payment_method">Payment Method</label>
+                <select class="input-box" id="payment_method" name="pay">
                   <option value="ALL">Valid for ALL payment methods</option>
                   <option value="COD">Cash on Delivery only</option>
                   <option value="Bank Transfer">Bank Transfer only</option>
-                  <option value="Koko">Koko only</option>
                 </select>
               </div>
             </div>
 
             <div class="btn-row">
-              <button class="btn primary" type="submit"><img class="icon" src="resource/svg/plus.svg" alt=""><span id="couponSubmitText">Create Coupon</span></button>
-              <button class="btn hidden" type="button" id="couponCancelButton" data-cx="cpcancel">Cancel</button>
+              <button class="btn primary add_button" id="add_coupon_btn" type="submit"><img class="icon" src="resource/svg/plus.svg" alt=""><span id="coupon_submit_text">Create Coupon</span></button>
+              <button class="btn hidden" type="button" id="coupon_cancel_btn" data-cx="cpcancel">Cancel</button>
             </div>
           </form>
         </section>
 
-        <h3 class="section-title">All coupons <span class="faint">(<span id="couponCount">0</span>)</span></h3>
+        <h3 class="section-title table_heading">All coupons <span class="faint">(<span id="coupon_count">0</span>)</span></h3>
         <!-- coupons table: the rows are added to the tbody by admin.js -->
-        <section class="glass area-table-card">
+        <section class="glass table_container">
           <div class="table-wrapper">
-            <table class="area-table coupon-table">
+            <table>
               <thead>
                 <tr><th>Code</th><th>Offer</th><th>Min order</th><th>Payment</th><th>Actions</th></tr>
               </thead>
-              <tbody id="couponGrid"></tbody>
+              <tbody id="coupon_table_body"></tbody>
             </table>
           </div>
         </section>
-        <div class="glass empty hidden" id="couponEmptyMessage">
+        <div class="glass empty hidden" id="coupon_empty_message">
           <img class="icon" src="resource/svg/ticket.svg" alt="">
           <div><b>No coupons yet</b><div class="small-note">Create your first voucher above.</div></div>
         </div>
@@ -335,7 +333,7 @@
   <!-- ../js/config.js = the ONE shared config (Google Sheet Web App link) used by the shop and this admin page -->
   <script src="../js/config.js"></script>
   <!-- admin.js = talks to Google Sheet and fills the pages above -->
-  <script src="admin.js?v=5"></script>
+  <script src="admin.js?v=7"></script>
 </body>
 
 </html>

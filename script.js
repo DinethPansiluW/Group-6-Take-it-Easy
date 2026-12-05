@@ -451,8 +451,7 @@ function sendFooterEmail() {
 // ---------------------------------------------------------------------
 const HERO_SLIDES = [
   ["Big tech.", "Bigger savings.", "Phones, laptops, storage and accessories delivered islandwide. Apply a voucher at checkout for a discount or cheaper delivery."],
-  ["Free delivery,", "islandwide.", "Selected vouchers give free or reduced delivery. Pick the courier that suits your area."],
-  ["Pay later", "with Koko.", "Split the cost of bigger purchases at checkout. The service charge is shown before you confirm."]
+  ["Free delivery,", "islandwide.", "Selected vouchers give free or reduced delivery. Pick the courier that suits your area."]
 ];
 let heroIndex = 0, heroTimer = null;
 
