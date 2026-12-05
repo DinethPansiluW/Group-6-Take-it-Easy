@@ -4,115 +4,70 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Take it Easy | Online Store</title>
-  <link rel="stylesheet" href="style.css" />  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-      <!-- ================= HEADER / NAVBAR ================= -->
   <header class="site-header">
     <div class="container header-inner">
-      <!-- Brand -->
       <a href="#" class="brand">
-        <div class="brand-logo">
-          <i class="fa-solid fa-bag-shopping"></i>
-        </div>
+        <div class="brand-logo"><i class="fa-solid fa-bag-shopping"></i></div>
         <div class="brand-text">
           <span class="brand-title">Take it Easy</span>
-          <span class="brand-sub">Smart Shopping & Fast Delivery</span>
+          <span class="brand-sub">Smart Shopping &amp; Fast Delivery</span>
         </div>
       </a>
 
-      <!-- Search Input -->
       <div class="search-box">
         <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input
-          type="text"
-          id="searchInput"
-          placeholder="Search products, categories..."
-          autocomplete="off"
-        />
+        <input type="text" id="searchInput" placeholder="Search products, categories..." autocomplete="off" />
       </div>
 
-      <!-- Header Actions -->
       <div class="header-actions">
         <button type="button" class="btn-outline" id="trackOrderBtn">
-          <i class="fa-solid fa-truck-fast"></i>
-          <span>Track Order</span>
+          <i class="fa-solid fa-truck-fast"></i><span>Track Order</span>
         </button>
-
-        <button type="button" class="btn-outline btn-wishlist" id="wishlistBtn" aria-label="Wishlist">
-          <i class="fa-regular fa-heart"></i>
-          <span class="badge-red" id="wishlistCount">0</span>
-        </button>
-
         <button type="button" class="btn-cart" id="cartBtn">
-          <i class="fa-solid fa-cart-shopping"></i>
-          <span>Cart</span>
+          <i class="fa-solid fa-cart-shopping"></i><span>Cart</span>
           <span class="badge-white" id="cartCount">0</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ================= HERO SECTION ================= -->
   <section class="hero-section">
     <div class="container hero-grid">
       <div class="hero-content">
-        <span class="hero-pill">Islandwide Delivery & Direct WhatsApp Confirmation</span>
+        <span class="hero-pill">Islandwide Delivery &amp; Direct WhatsApp Confirmation</span>
         <h1>Shop Smart with Take it Easy!</h1>
-        <p>
-          Browse products with images, variants, and descriptions. Calculate exact courier
-          charges by district & weight, and confirm orders directly via WhatsApp.
-        </p>
+        <p>Browse products with images, variants, and descriptions. Calculate exact courier charges by district &amp; weight, and confirm orders directly via WhatsApp.</p>
       </div>
-
       <div class="hero-features">
-        <div class="feature-card">
-          <i class="fa-solid fa-truck feature-icon"></i>
-          <span>Islandwide Courier</span>
-        </div>
-
-        <div class="feature-card">
-          <i class="fa-solid fa-shield-halved feature-icon"></i>
-          <span>Call Verification</span>
-        </div>
-
-        <div class="feature-card">
-          <i class="fa-brands fa-whatsapp feature-icon"></i>
-          <span>Instant Invoice</span>
-        </div>
+        <div class="feature-card"><i class="fa-solid fa-truck feature-icon"></i><span>Islandwide Courier</span></div>
+        <div class="feature-card"><i class="fa-solid fa-shield-halved feature-icon"></i><span>Call Verification</span></div>
+        <div class="feature-card"><i class="fa-brands fa-whatsapp feature-icon"></i><span>Instant Invoice</span></div>
       </div>
     </div>
   </section>
 
-  <!-- ================= MAIN STOREFRONT ================= -->
   <main class="main-section">
     <div class="container">
-      <!-- Filter & Sort Bar -->
       <div class="toolbar">
         <div class="category-pills" id="categoryPills">
           <button type="button" class="pill active" data-category="All">
-            <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=120&q=80" alt="All" />
-            <span>All</span>
+            <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=120&q=80" alt="All" /><span>All</span>
           </button>
-
           <button type="button" class="pill" data-category="Laptops">
-            <img src="https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=120&q=80" alt="Laptops" />
-            <span>Laptops</span>
+            <img src="https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=120&q=80" alt="Laptops" /><span>Laptops</span>
           </button>
-
           <button type="button" class="pill" data-category="Electronics">
-            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=120&q=80" alt="Electronics" />
-            <span>Electronics</span>
+            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=120&q=80" alt="Electronics" /><span>Electronics</span>
           </button>
-
           <button type="button" class="pill" data-category="Clothing">
-            <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=120&q=80" alt="Clothing" />
-            <span>Clothing</span>
+            <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=120&q=80" alt="Clothing" /><span>Clothing</span>
           </button>
-
           <button type="button" class="pill" data-category="Accessories">
-            <img src="https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=120&q=80" alt="Accessories" />
-            <span>Accessories</span>
+            <img src="https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=120&q=80" alt="Accessories" /><span>Accessories</span>
           </button>
         </div>
 
@@ -130,79 +85,55 @@
         </div>
       </div>
 
-      <!-- Product Grid -->
       <div class="product-grid" id="productGrid"></div>
     </div>
   </main>
 
-  <!-- ================= FOOTER ================= -->
   <footer class="site-footer">
     <div class="container footer-grid">
-      <!-- Column 1: About Us -->
       <div class="footer-col">
         <h3><i class="fa-solid fa-circle-info"></i> About Us</h3>
-        <p class="footer-about">
-          Take it Easy.lk is Sri Lanka's premier online electronics and computer
-          accessories retailer, offering top-tier tech gear, smartphones, SSDs,
-          routers, and laptops with islandwide delivery.
-        </p>
+        <p class="footer-about">Take it Easy.lk is Sri Lanka's premier online electronics and computer accessories retailer, offering top-tier tech gear, smartphones, SSDs, routers, and laptops with islandwide delivery.</p>
       </div>
-
-      <!-- Column 2: Contact Us -->
       <div class="footer-col">
         <h3><i class="fa-solid fa-headset"></i> Contact Us</h3>
         <ul class="contact-list">
-          <li>
-            <i class="fa-solid fa-phone"></i>
-            <a href="tel:+94771037673">+94 77 103 7673</a>
-          </li>
-          <li>
-            <i class="fa-brands fa-whatsapp"></i>
-            <a href="https://wa.me/94771037673" target="_blank" rel="noopener">+94 77 103 7673 (WhatsApp)</a>
-          </li>
-          <li>
-            <i class="fa-solid fa-envelope"></i>
-            <a href="mailto:support@takeiteasy.lk">support@takeiteasy.lk</a>
-          </li>
-          <li>
-            <i class="fa-solid fa-location-dot"></i>
-            <span>Wattala, Sri Lanka</span>
-          </li>
+          <li><i class="fa-solid fa-phone"></i><a href="tel:+94771037673">+94 77 103 7673</a></li>
+          <li><i class="fa-brands fa-whatsapp"></i><a href="https://wa.me/94771037673" target="_blank" rel="noopener">+94 77 103 7673 (WhatsApp)</a></li>
+          <li><i class="fa-solid fa-envelope"></i><a href="mailto:support@takeiteasy.lk">support@takeiteasy.lk</a></li>
+          <li><i class="fa-solid fa-location-dot"></i><span>Wattala, Sri Lanka</span></li>
         </ul>
       </div>
-
-      <!-- Column 3: Send Us an Email -->
       <div class="footer-col">
         <h3><i class="fa-solid fa-paper-plane"></i> Send Us an Email</h3>
-        <p class="footer-form-desc">
-          Have a question or need help? Send us an email and we will get back to you.
-        </p>
+        <p class="footer-form-desc">Have a question or need help? Send us an email and we will get back to you.</p>
         <form id="footerEmailForm" class="footer-form">
           <input type="email" id="contactEmail" placeholder="Your email address" required />
           <textarea id="contactMessage" rows="3" placeholder="Your message" required></textarea>
-          <button type="submit" class="btn-send-email">
-            <i class="fa-solid fa-paper-plane"></i> Send Email
-          </button>
+          <button type="submit" class="btn-send-email"><i class="fa-solid fa-paper-plane"></i> Send Email</button>
         </form>
       </div>
     </div>
-
     <div class="footer-bottom">
-      <div class="container">
-        <p>© 2026 Take it Easy.lk. All rights reserved. Powered by NetVerse Dev.</p>
-      </div>
+      <div class="container"><p>&copy; 2026 Take it Easy.lk. All rights reserved. Powered by NetVerse Dev.</p></div>
     </div>
   </footer>
 
-  <!-- ================= FLOATING CHAT & PHOTO BUTTON ================= -->
-  <button type="button" class="floating-chat-btn" id="chatFloatBtn">
-    <i class="fa-solid fa-comments"></i>
-    <span>Chat & Photo</span>
-  </button>
+  <!-- Cart drawer -->
+  <div class="cart-overlay" id="cartOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping cart">
+    <div class="cart-header">
+      <h3>Your Cart</h3>
+      <button type="button" id="cartClose" aria-label="Close cart"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-footer">
+      <div class="cart-total-row"><span>Total</span><span id="cartTotal">LKR 0</span></div>
+      <button type="button" class="btn-checkout" id="checkoutBtn"><i class="fa-brands fa-whatsapp"></i> Order via WhatsApp</button>
+    </div>
+  </aside>
 
-  <!-- Toast Notification -->
   <div class="toast" id="toast"></div>
-
   <script src="script.js"></script>
 </body>
 </html>

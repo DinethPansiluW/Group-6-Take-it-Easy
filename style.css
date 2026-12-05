@@ -732,3 +732,86 @@ body {
   cursor: pointer;
 }
 .btn-add-cart:hover { background: #099861; }
+
+/* ===== APPEND THIS TO THE BOTTOM OF YOUR style.css ===== */
+
+/* Size / variant chips */
+.size-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.size-list-spacer { height: 0; }
+.size-chip {
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding: 6px 10px; border: 1px solid var(--border-light); border-radius: 10px;
+  background: #fff; font-family: inherit; cursor: pointer; text-align: left;
+  transition: all 0.15s;
+}
+.size-chip:hover { border-color: var(--emerald-main); }
+.size-chip.active { border-color: var(--emerald-dark); background: var(--emerald-soft); }
+.size-name { font-size: 12.5px; font-weight: 700; color: var(--text-main); }
+.size-price { font-size: 11px; color: var(--text-muted); }
+.size-chip.active .size-price { color: var(--emerald-text); }
+
+/* Card buttons */
+.card-actions { display: flex; gap: 8px; margin-top: 12px; }
+.card-actions .btn-add-cart { margin-top: 0; flex: 1; }
+.btn-remove-cart {
+  width: 42px; border: 1px solid #fecdd3; background: #fff1f2; color: #e11d48;
+  border-radius: 10px; cursor: pointer; font-size: 14px;
+}
+.btn-remove-cart:hover { background: #ffe4e6; }
+
+/* Cart drawer */
+.cart-overlay {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 400;
+}
+.cart-overlay.open { opacity: 1; pointer-events: auto; }
+.cart-drawer {
+  position: fixed; top: 0; right: 0; height: 100%; width: 380px; max-width: 100%;
+  background: #fff; z-index: 500; display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform 0.3s ease;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
+}
+.cart-drawer.open { transform: translateX(0); }
+.cart-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 20px; border-bottom: 1px solid var(--border-light);
+}
+.cart-header h3 { font-size: 17px; }
+.cart-header button { background: none; border: none; font-size: 18px; cursor: pointer; color: var(--text-muted); }
+.cart-items { flex: 1; overflow-y: auto; padding: 8px 20px; }
+.cart-empty { text-align: center; color: var(--text-muted); padding: 40px 0; }
+.cart-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 14px 0; border-bottom: 1px solid #f1f5f9;
+}
+.cart-row-info { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.cart-row-size { color: var(--text-muted); font-size: 12px; }
+.cart-row-price { color: var(--emerald-dark); font-weight: 700; }
+.cart-row-controls { display: flex; align-items: center; gap: 8px; }
+.cart-row-controls button {
+  width: 26px; height: 26px; border: 1px solid var(--border-light); background: #fff;
+  border-radius: 6px; cursor: pointer; font-weight: 700;
+}
+.cart-row-controls .cart-remove { color: #e11d48; border-color: #fecdd3; margin-left: 4px; }
+.cart-footer { padding: 18px 20px; border-top: 1px solid var(--border-light); }
+.cart-total-row { display: flex; justify-content: space-between; font-weight: 800; font-size: 16px; margin-bottom: 12px; }
+.btn-checkout {
+  width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--emerald-dark);
+  color: #fff; font-weight: 700; font-family: inherit; cursor: pointer;
+}
+.btn-checkout:hover { background: #05442b; }
+
+/* ===== FULL-WIDTH ADD TO CART BUTTON (edge to edge at bottom of card) ===== */
+.card-actions { display: flex; gap: 0; margin-top: 0; }
+.card-actions .btn-add-cart {
+  margin-top: 0; flex: 1; padding: 14px; font-size: 15px; font-weight: 700;
+  border-radius: 16px; background: #37850a; color: #fff; border: none; cursor: pointer;
+}
+.card-actions .btn-add-cart:hover { background: #099861; }
+.card-actions .btn-remove-cart {
+  width: 56px; border: none; border-radius: 0 16px 16px 0;
+  background: #e11d48; color: #fff; font-size: 15px; cursor: pointer;
+}
+.card-actions .btn-remove-cart:hover { background: #be123c; }
+/* when the remove button is showing, square off the add button's right side */
+.card-actions .btn-add-cart:not(:only-child) { border-radius: 16px 0 0 16px; }
