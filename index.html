@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261205a" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <!-- Checkout drawer styles -->
-  <link rel="stylesheet" href="css/checkout.css" />
+  <link rel="stylesheet" href="css/checkout.css?v=20261205a" />
 </head>
 <body>
 
@@ -282,25 +282,26 @@
     </div>
   </div>
 
-  <!-- 6. TRACK ORDER (opens WhatsApp with the order id) -->
+  <!-- 6. TRACK ORDER (shows the order status; the answer comes from the Google Sheet) -->
   <div id="trackModal" class="modal hidden" onclick="if(event.target===this)closeModal('trackModal')">
     <div class="modal-box modal-sm">
       <div class="modal-header">
         <h3><i class="fa-solid fa-truck-fast"></i> Track Your Order</h3>
         <button onclick="closeModal('trackModal')" class="close-btn">&times;</button>
       </div>
-      <p class="muted-text" style="margin-bottom: 10px;">Enter your Order ID (e.g. TIE-102456). We will check it with you on WhatsApp.</p>
+      <p class="muted-text" style="margin-bottom: 10px;">Enter your Order ID (e.g. TIE-102456) to see where your order is.</p>
       <div class="inline-form">
-        <input id="trackOrderIdInput" type="text" placeholder="Enter Order ID" class="uppercase" />
-        <button onclick="trackOrderStatus()" class="btn btn-primary">Track</button>
+        <input id="trackOrderIdInput" type="text" placeholder="Enter Order ID" class="uppercase" onkeydown="if(event.key==='Enter')trackOrderStatus()" />
+        <button id="trackBtn" onclick="trackOrderStatus()" class="btn btn-primary">Track</button>
       </div>
+      <div id="trackResult" class="track-result hidden"></div>
     </div>
   </div>
 
   <!-- Scripts (order matters): config > api > shop > checkout drawer -->
-  <script src="js/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="script.js"></script>
-  <script src="js/checkout.js"></script>
+  <script src="js/config.js?v=20261205a"></script>
+  <script src="js/api.js?v=20261205a"></script>
+  <script src="script.js?v=20261205a"></script>
+  <script src="js/checkout.js?v=20261205a"></script>
 </body>
 </html>

@@ -131,7 +131,24 @@ function ensureHeaders_(sh, t) {
 }
 
 /* ---------- web app entry points ---------- */
-function doGet() { return json_({ ok: true, msg: "Take it Easy.lk admin API is running" }); }
+function doGet(e) {
+  // PUBLIC: customers use this to track an order with its Order ID (?action=trackOrder&orderId=TIE-123456).
+  // It returns ONLY the status, courier and tracking number - never the name, phone, address or money.
+  if (e && e.parameter && e.parameter.action === "trackOrder") return json_(trackOrder_(e.parameter.orderId));
+  return json_({ ok: true, msg: "Take it Easy.lk admin API is running" });
+}
+// trackOrder_(): finds one order by its Order ID and returns what a customer may see.
+function trackOrder_(id) {
+  id = String(id || "").trim().toUpperCase();
+  if (!id) return { ok: true, found: false };
+  const o = readTable_("orders").filter(function (r) { return String(r.OrderID).toUpperCase() === id; })[0];
+  if (!o) return { ok: true, found: false };
+  const c = readTable_("couriers").filter(function (x) { return x.Name === o.CourierName; })[0];
+  const no = String(o.TrackingNumber || "").trim();
+  return { ok: true, found: true, orderId: String(o.OrderID), status: String(o.Status || "").trim() || "Placed",
+           courier: String(o.CourierName || ""), trackingNumber: no,
+           trackingUrl: (c && c.TrackingURL && no) ? String(c.TrackingURL) + encodeURIComponent(no) : "" };
+}
 
 // doPost(): THE ENTRY POINT. Every request from the admin page arrives here. It checks the password,
 // // then runs the requested action (getAdminAll, saveItem, deleteItem, renameCategory, deleteCategory,

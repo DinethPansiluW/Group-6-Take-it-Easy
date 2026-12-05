@@ -33,8 +33,11 @@
   window.TIE_API = {
     url: cfg,
     endpoint: endpoint,
-    get: function (action) {
-      return request(endpoint() + "?action=" + encodeURIComponent(action));
+    // get("getAll")  or  get("trackOrder", { orderId: "TIE-123456" })  (the second part is optional)
+    get: function (action, params) {
+      let q = "?action=" + encodeURIComponent(action);
+      Object.keys(params || {}).forEach(function (k) { q += "&" + encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); });
+      return request(endpoint() + q);
     },
     post: function (payload) {
       return request(endpoint(), {

@@ -153,7 +153,7 @@ const allCats = () => [...new Set([...S.cats, ...S.items.map(i => i.Category)].m
    The menu buttons and the pages are written in admin.html.
    Here we only show the chosen page and fill it with data.
    --------------------------------------------------------------------- */
-const TAB_NAMES = { orders: "Profit", items: "Cost", couriers: "Courier Tracking", coupons: "Coupons" };
+const TAB_NAMES = { orders: "Orders", income: "Income", items: "Items", couriers: "Couriers", coupons: "Coupons" };
 
 // renderNav(): highlights the chosen menu button and shows the number of orders "To be processed"
 function renderNav() {
@@ -183,6 +183,7 @@ function showTab(id) {
 function render() {
   if (S.tab === "items") fillItems();
   else if (S.tab === "orders") fillOrders();
+  else if (S.tab === "income") fillIncome();
   else if (S.tab === "couriers") fillCouriers();
   else if (S.tab === "coupons") renderCpGrid();
   renderNav();
@@ -1079,6 +1080,8 @@ function fillOrders() {
       <td>${esc(pay)}</td>
       <td><b>${money(o.Total)}</b></td>
       <td><span class="${c.profit < 0 ? "neg" : "pos"}">${c.mode === "declined" ? "—" : (c.profit < 0 ? "" : "+") + money(c.profit)}</span></td>
+      <td><select class="input-box status-select" data-ostatus="${esc(o.OrderID)}">${STATUSES.map(s => `<option ${s === o.Status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+      <td><input class="input-box mono track-input" data-otrack="${esc(o.OrderID)}" maxlength="100" value="${esc(o.TrackingNumber || "")}" placeholder="Tracking no."></td>
     </tr>`;
   });
   $("#orderList").innerHTML = rows;
@@ -1088,6 +1091,28 @@ function fillOrders() {
   $("#ordersEmptyTitle").textContent = S.orders.length ? "No orders match" : "No orders yet";
   $("#ordersEmptyText").textContent = S.orders.length ? "Try clearing the search or filters." : "New orders from your shop will appear here.";
   $("#orderCountLine").textContent = list.length + " of " + S.orders.length + " orders shown";
+}
+
+/* ---------- income page: a simple table, one row per order ---------- */
+// fillIncome(): fills the Income table (layout is in admin.html -> #page-income). Declined orders are skipped.
+function fillIncome() {
+  const list = S.orders.filter(o => o.Status !== "Declined")
+    .sort((a, b) => (parseDate(b.Date) || 0).valueOf() - (parseDate(a.Date) || 0).valueOf());   // newest first
+  const total = { paid: 0, koko: 0, items: 0, other: 0, profit: 0 };
+  let rows = "";
+  list.forEach(o => {
+    const c = costs(o), other = c.delivery + c.extra;            // other costs = courier fee (failed delivery) + additional cost
+    total.paid += c.paid; total.koko += c.koko; total.items += c.itemsCost; total.other += other; total.profit += c.profit;
+    rows += `<tr><td class="mono"><b>${esc(o.OrderID)}</b></td><td>${fmtDate(o.Date)}</td><td>${esc(o.CustomerName)}</td><td>${esc(o.Status)}</td>
+      <td class="num">${money(c.paid)}</td><td class="num">${money(c.koko)}</td><td class="num">${money(c.itemsCost)}</td><td class="num">${money(other)}</td>
+      <td class="num"><b class="${c.profit < 0 ? "neg" : "pos"}">${money(c.profit)}</b></td></tr>`;
+  });
+  $("#incomeTableBody").innerHTML = rows || `<tr><td colspan="9" class="muted" style="text-align:center;padding:30px">No orders yet.</td></tr>`;
+  $("#totalPaid").textContent = money(total.paid);
+  $("#totalKokoFee").textContent = money(total.koko);
+  $("#totalItemsCost").textContent = money(total.items);
+  $("#totalOtherCosts").textContent = money(total.other);
+  $("#totalNetProfit").textContent = money(total.profit);
 }
 
 /* ---------- order panel (slides in from the right) ---------- */
@@ -1179,7 +1204,7 @@ document.addEventListener("click", e => {
     (navigator.clipboard ? navigator.clipboard.writeText(id) : Promise.reject()).then(() => toast("Copied " + id), () => toast("Copy blocked by browser", "err"));
     return;
   }
-  const open = t.closest("[data-open]"); if (open && !t.closest("a")) openOrder(open.dataset.open);
+  const open = t.closest("[data-open]"); if (open && !t.closest("a, select, input, button")) openOrder(open.dataset.open);
 });
 document.addEventListener("input", e => {
   if (e.target.id !== "orderSearchInput") return;
@@ -1188,5 +1213,7 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const d = e.target.dataset || {};
   if (d.of) { S[d.of] = e.target.value; render(); return }
+  if (d.ostatus) { saveOrderFields(d.ostatus, { Status: e.target.value }, "Status updated"); return }      // status drop-down in the Orders table
+  if (d.otrack) { saveOrderFields(d.otrack, { TrackingNumber: e.target.value.trim().slice(0, 100) }, "Tracking saved"); return }   // tracking box in the Orders table
   if (d.extra) saveOrderFields(d.extra, { AdditionalCost: Math.max(0, num(e.target.value)) }, "Additional cost saved");
 });

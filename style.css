@@ -513,3 +513,14 @@ html{overflow-anchor:none}
   .nav-actions #headerCartBtn{order:1}
   .nav-actions .btn-ghost{order:2}
 }
+
+
+/* track order result (inside the Track pop-up) */
+.track-result{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--mist);font-size:14px}
+.track-result p{margin:6px 0}
+.track-id{font-weight:800;letter-spacing:.02em}
+.track-bad{color:var(--danger);font-weight:700}
+.track-steps{list-style:none;margin:8px 0}
+.track-steps li{padding:4px 0;color:var(--muted)}
+.track-steps li.done{color:var(--text)}
+.track-steps li.now{color:var(--text);font-weight:800}

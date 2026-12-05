@@ -2201,3 +2201,11 @@ input[name="code"] {
   0% { background: var(--surface2); }
   100% { background: transparent; }
 }
+
+
+/* ---------- income table + status / tracking boxes inside the orders table ---------- */
+.income-table { min-width: 820px; }
+.area-table th.num, .area-table td.num { text-align: right; }
+.income-table tfoot td { font-weight: 800; background: var(--solid); border-top: 2px solid var(--border); }
+.order-table td .input-box.status-select { width: auto; min-width: 150px; }
+.order-table td .input-box.track-input { width: 150px; }
