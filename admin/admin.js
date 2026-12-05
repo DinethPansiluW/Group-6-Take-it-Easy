@@ -153,7 +153,7 @@ const allCats = () => [...new Set([...S.cats, ...S.items.map(i => i.Category)].m
    The menu buttons and the pages are written in admin.html.
    Here we only show the chosen page and fill it with data.
    --------------------------------------------------------------------- */
-const TAB_NAMES = { orders: "Orders", income: "Income", items: "Items", couriers: "Couriers", coupons: "Coupons" };
+const TAB_NAMES = { orders: "Profit", items: "Items", couriers: "Courier Tracking", coupons: "Coupons" };
 
 // renderNav(): highlights the chosen menu button and shows the number of orders "To be processed"
 function renderNav() {
@@ -183,7 +183,6 @@ function showTab(id) {
 function render() {
   if (S.tab === "items") fillItems();
   else if (S.tab === "orders") fillOrders();
-  else if (S.tab === "income") fillIncome();
   else if (S.tab === "couriers") fillCouriers();
   else if (S.tab === "coupons") renderCpGrid();
   renderNav();
@@ -289,14 +288,12 @@ function paintEditor() {
       <div class="field" style="margin-top:12px"><label>Description</label><textarea class="input-box" data-d="Description" placeholder="What makes this item great?">${esc(d.Description)}</textarea></div></div>
 
     <div class="drawer-section"><h5>Pricing &amp; stock</h5>
-      <div class="three-columns">
+      <div class="two-columns">
         <div class="field"><label>Selling price (LKR) *</label><input class="input-box" type="number" min="0" inputmode="decimal" data-d="Price" value="${esc(d.Price)}"></div>
-        <div class="field"><label>Your cost (LKR)</label><input class="input-box" type="number" min="0" inputmode="decimal" data-d="Cost" value="${esc(d.Cost)}"></div>
         <div class="field"><label id="stockLabel">Stock</label><input class="input-box" type="number" min="0" inputmode="numeric" data-d="Stock" id="stockInput" value="${esc(d.Stock)}"></div>
       </div>
-      <div class="profit-calculator" id="profitCalculator"></div>
       <div class="field" style="max-width:200px;margin-top:12px"><label>Weight (grams)</label><input class="input-box" type="number" min="0" data-d="Weight_g" value="${esc(d.Weight_g)}"></div>
-      <p class="hint">Customers never see your cost. Weight is used for delivery cost. The item number is created automatically and a Google Drive folder “<span class="mono">number_name</span>” keeps its photos.</p></div>
+      <p class="hint">Weight is used for delivery cost. The item number is created automatically and a Google Drive folder “<span class="mono">number_name</span>” keeps its photos.</p></div>
 
     <div class="drawer-section"><h5>Photos <span class="faint" style="text-transform:none;letter-spacing:0">· first photo is the main image</span></h5>
       <div class="drop-zone" id="dropZone" tabindex="0" role="button">${ico("img")}<b>Drop photos here or click to upload</b><span class="hint">JPG / PNG / WebP · resized automatically · saved in this item's Drive folder</span></div>
@@ -746,7 +743,6 @@ function companyCard(c, i) {
     <td><b>${esc(c.Name)}</b></td>
     <td>${box("AdditionalCostKg", "number", "price")}</td>
     <td>${box("COD_Fee", "number", "price")}</td>
-    <td>${box("TrackingURL", "url", "link-input")}</td>
     <td class="acts-td"><button class="btn small" data-cx="editcourier" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger" data-cx="delcourier" data-i="${i}">${ico("trash")}Delete</button></td>
   </tr>`;
 }
@@ -790,7 +786,7 @@ function fillCouriers() {
 
 /* =====================================================================  ACTIONS  */
 function addCourier(f) {
-  const name = cleanName(f.elements.name.value), track = f.elements.track.value.trim();
+  const name = cleanName(f.elements.name.value), track = "";
   if (!name) return toast("Company name is required", "err");
   if (S.couriers.some(c => sameName(c.Name, name))) return toast("That company already exists", "err");
   if (!okUrl(track)) return toast("Tracking link must start with http:// or https://", "err");
@@ -803,15 +799,13 @@ async function editCourier(i) {
   const v = await formDialog("Edit " + c.Name, [
     { label: "Company name", value: c.Name, required: true },
     { label: "Extra kg cost (Rs.)", type: "number", min: 0, value: c.AdditionalCostKg },
-    { label: "COD fee (Rs.)", type: "number", min: 0, value: c.COD_Fee },
-    { label: "Tracking link", type: "url", value: c.TrackingURL }]);
+    { label: "COD fee (Rs.)", type: "number", min: 0, value: c.COD_Fee }]);
   if (!v) return;
   const name = cleanName(v[0]);
   if (!name) return toast("Company name is required", "err");
   if (S.couriers.some((x, k) => k !== i && sameName(x.Name, name))) return toast("That company already exists", "err");
-  if (!okUrl(v[3])) return toast("Tracking link must start with http:// or https://", "err");
   const oldName = c.Name;
-  c.Name = name; c.AdditionalCostKg = num(v[1]); c.COD_Fee = num(v[2]); c.TrackingURL = v[3];
+  c.Name = name; c.AdditionalCostKg = num(v[1]); c.COD_Fee = num(v[2]);
   if (oldName !== name) S.areas.forEach(a => { a.Prices[name] = a.Prices[oldName]; delete a.Prices[oldName] });   // prices follow the new name
   render(); toast("Saved"); saveTbl("couriers"); if (oldName !== name) saveTbl("areas");
 }
@@ -918,7 +912,6 @@ function renderCpGrid() {
       <td>${esc(cpLabel(c))}</td>
       <td>${c.MinOrder ? money(c.MinOrder) : "No minimum"}</td>
       <td>${c.Payment === "ALL" ? "All methods" : esc(c.Payment) + " only"}</td>
-      <td><label class="switch" title="Enable / disable"><input type="checkbox" data-cpon="${i}" ${c.Active ? "checked" : ""}><i></i><span>${c.Active ? "On" : "Off"}</span></label></td>
       <td class="acts-td"><button class="btn small" data-cx="editcp" data-i="${i}">${ico("edit")}Edit</button> <button class="btn small danger" data-cx="delcp" data-i="${i}">${ico("trash")}Delete</button></td>
     </tr>`).join("");
   $("#couponEmptyMessage").classList.toggle("hidden", S.coupons.length > 0);
@@ -1079,9 +1072,6 @@ function fillOrders() {
       <td>${esc(o.CourierName || "—")}</td>
       <td>${esc(pay)}</td>
       <td><b>${money(o.Total)}</b></td>
-      <td><span class="${c.profit < 0 ? "neg" : "pos"}">${c.mode === "declined" ? "—" : (c.profit < 0 ? "" : "+") + money(c.profit)}</span></td>
-      <td><select class="input-box status-select" data-ostatus="${esc(o.OrderID)}">${STATUSES.map(s => `<option ${s === o.Status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
-      <td><input class="input-box mono track-input" data-otrack="${esc(o.OrderID)}" maxlength="100" value="${esc(o.TrackingNumber || "")}" placeholder="Tracking no."></td>
     </tr>`;
   });
   $("#orderList").innerHTML = rows;
@@ -1091,28 +1081,6 @@ function fillOrders() {
   $("#ordersEmptyTitle").textContent = S.orders.length ? "No orders match" : "No orders yet";
   $("#ordersEmptyText").textContent = S.orders.length ? "Try clearing the search or filters." : "New orders from your shop will appear here.";
   $("#orderCountLine").textContent = list.length + " of " + S.orders.length + " orders shown";
-}
-
-/* ---------- income page: a simple table, one row per order ---------- */
-// fillIncome(): fills the Income table (layout is in admin.html -> #page-income). Declined orders are skipped.
-function fillIncome() {
-  const list = S.orders.filter(o => o.Status !== "Declined")
-    .sort((a, b) => (parseDate(b.Date) || 0).valueOf() - (parseDate(a.Date) || 0).valueOf());   // newest first
-  const total = { paid: 0, koko: 0, items: 0, other: 0, profit: 0 };
-  let rows = "";
-  list.forEach(o => {
-    const c = costs(o), other = c.delivery + c.extra;            // other costs = courier fee (failed delivery) + additional cost
-    total.paid += c.paid; total.koko += c.koko; total.items += c.itemsCost; total.other += other; total.profit += c.profit;
-    rows += `<tr><td class="mono"><b>${esc(o.OrderID)}</b></td><td>${fmtDate(o.Date)}</td><td>${esc(o.CustomerName)}</td><td>${esc(o.Status)}</td>
-      <td class="num">${money(c.paid)}</td><td class="num">${money(c.koko)}</td><td class="num">${money(c.itemsCost)}</td><td class="num">${money(other)}</td>
-      <td class="num"><b class="${c.profit < 0 ? "neg" : "pos"}">${money(c.profit)}</b></td></tr>`;
-  });
-  $("#incomeTableBody").innerHTML = rows || `<tr><td colspan="9" class="muted" style="text-align:center;padding:30px">No orders yet.</td></tr>`;
-  $("#totalPaid").textContent = money(total.paid);
-  $("#totalKokoFee").textContent = money(total.koko);
-  $("#totalItemsCost").textContent = money(total.items);
-  $("#totalOtherCosts").textContent = money(total.other);
-  $("#totalNetProfit").textContent = money(total.profit);
 }
 
 /* ---------- order panel (slides in from the right) ---------- */
@@ -1152,10 +1120,7 @@ function openOrder(id, keep = false) {
       <div class="key-value"><span>Name</span><span>${esc(o.CustomerName)}</span></div>
       <div class="key-value"><span>Phone</span><span><a class="link-text" href="tel:${esc(o.Phone)}">${esc(o.Phone)}</a></span></div>
       ${wa ? `<div class="key-value"><span>WhatsApp</span><span><a class="link-text" target="_blank" rel="noopener" href="https://wa.me/${wa}">wa.me/${wa}</a></span></div>` : ""}
-      <div class="key-value"><span>Address</span><span>${esc(o.Address)}${o.District ? ", " + esc(o.District) : ""}</span></div>
-      <div class="quick-actions">
-        ${wa ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(waText(o))}" style="text-decoration:none">${ico("chat")} WhatsApp update</a>` : ""}
-        <button class="btn small" data-oact="copyaddr">${ico("copy")} Copy delivery details</button></div></div>
+      <div class="key-value"><span>Address</span><span>${esc(o.Address)}${o.District ? ", " + esc(o.District) : ""}</span></div></div>
     <div class="drawer-section"><h5>Items</h5>
       ${c.items.map(i => `<div class="order-item"><div><b>${esc(i.name)}</b><small>Qty ${num(i.qty)} × ${money(i.price)} · cost ${money(i.cost)}</small></div><div><b>${money(num(i.price) * num(i.qty))}</b></div></div>`).join("") || '<p class="muted">No item details</p>'}</div>
     <div class="drawer-section"><h5>Money</h5>
@@ -1170,13 +1135,6 @@ function openOrder(id, keep = false) {
         ${c.extra ? `<div class="key-value"><span>Additional cost</span><span class="neg">− ${money(c.extra)}</span></div>` : ""}
         <div class="key-value total"><span>${c.profit < 0 ? "Net loss" : "Net profit"}</span><span class="${c.profit < 0 ? "neg" : "pos"}">${money(c.profit)}</span></div>`}
     </div>
-    <div class="drawer-section"><h5>Edit</h5>
-      <div class="two-columns">
-        <div class="field"><label>Additional cost (LKR)</label><input class="input-box" id="orderExtraCostInput" type="number" min="0" value="${num(o.AdditionalCost)}"></div>
-        <div class="field"><label>Tracking number</label><input class="input-box mono" id="orderTrackingInput" maxlength="100" value="${esc(o.TrackingNumber || "")}" placeholder="e.g. KB123456"></div>
-      </div>
-      <div class="quick-actions" style="align-items:center"><button class="btn primary small" data-oact="savefields">Save changes</button>
-        ${tl ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(tl)}" style="text-decoration:none">${ico("truck")} Track parcel</a>` : ""}</div></div>
   </div>
   <div class="drawer-footer"><button class="btn danger small" data-oact="del" style="margin-left:auto">${ico("trash")} Delete</button></div>`;
   drawer.classList.add("on"); drawer.setAttribute("aria-hidden", "false"); $("#darkOverlay").classList.add("on");
@@ -1204,7 +1162,7 @@ document.addEventListener("click", e => {
     (navigator.clipboard ? navigator.clipboard.writeText(id) : Promise.reject()).then(() => toast("Copied " + id), () => toast("Copy blocked by browser", "err"));
     return;
   }
-  const open = t.closest("[data-open]"); if (open && !t.closest("a, select, input, button")) openOrder(open.dataset.open);
+  const open = t.closest("[data-open]"); if (open && !t.closest("a")) openOrder(open.dataset.open);
 });
 document.addEventListener("input", e => {
   if (e.target.id !== "orderSearchInput") return;
@@ -1213,7 +1171,5 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const d = e.target.dataset || {};
   if (d.of) { S[d.of] = e.target.value; render(); return }
-  if (d.ostatus) { saveOrderFields(d.ostatus, { Status: e.target.value }, "Status updated"); return }      // status drop-down in the Orders table
-  if (d.otrack) { saveOrderFields(d.otrack, { TrackingNumber: e.target.value.trim().slice(0, 100) }, "Tracking saved"); return }   // tracking box in the Orders table
   if (d.extra) saveOrderFields(d.extra, { AdditionalCost: Math.max(0, num(e.target.value)) }, "Additional cost saved");
 });

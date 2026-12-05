@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261205a">
+  <link rel="stylesheet" href="admin.css?v=4">
 </head>
 
 <body>
@@ -41,7 +41,7 @@
       <div class="login-error" id="loginError"></div>
       <button class="btn primary login-button" id="loginButton" type="submit">Sign in</button>
       <!-- goes back to the shop home page (change index.html if your home page has another name) -->
-      <a class="back-home-link" href="../index.html">← Back to home</a>
+      <a class="back-home-link" href="../index.html">← Back to shop</a>
     </form>
   </section>
 
@@ -58,17 +58,14 @@
 
       <nav id="nav">
         <button class="menu-button" data-tab="orders">
-          <img class="icon" src="resource/svg/box.svg" alt=""><span class="name-text">Orders</span>
+          <img class="icon" src="resource/svg/box.svg" alt=""><span class="name-text">Profit</span>
           <span class="badge hidden" id="ordersBadge" title="Orders to be processed">0</span>
-        </button>
-        <button class="menu-button" data-tab="income">
-          <img class="icon" src="resource/svg/coin.svg" alt=""><span class="name-text">Income</span>
         </button>
         <button class="menu-button" data-tab="items">
           <img class="icon" src="resource/svg/tag.svg" alt=""><span class="name-text">Items</span>
         </button>
         <button class="menu-button" data-tab="couriers">
-          <img class="icon" src="resource/svg/truck.svg" alt=""><span class="name-text">Couriers</span>
+          <img class="icon" src="resource/svg/truck.svg" alt=""><span class="name-text">Courier Tracking</span>
         </button>
         <button class="menu-button" data-tab="coupons">
           <img class="icon" src="resource/svg/ticket.svg" alt=""><span class="name-text">Coupons</span>
@@ -87,7 +84,7 @@
 
       <!-- top bar -->
       <div class="topbar">
-        <h2 id="pageTitle">Orders</h2>
+        <h2 id="pageTitle">Profit</h2>
         <div class="spacer"></div>
         <label class="switch" title="Re-check your Google Sheet every 30 seconds">
           <input type="checkbox" id="autoRefreshSwitch"><i></i>Auto-refresh
@@ -126,7 +123,7 @@
           <div class="table-wrapper">
             <table class="area-table order-table">
               <thead>
-                <tr><th>Order ID</th><th>Customer</th><th>Date</th><th>District</th><th>Items</th><th>Courier</th><th>Payment</th><th>Total</th><th>Profit</th><th>Status</th><th>Tracking no.</th></tr>
+                <tr><th>Order ID</th><th>Customer</th><th>Date</th><th>District</th><th>Items</th><th>Courier</th><th>Payment</th><th>Total</th></tr>
               </thead>
               <tbody id="orderList"></tbody>
             </table>
@@ -138,25 +135,6 @@
           <div id="ordersEmptyText">New orders from your shop will appear here.</div>
         </div>
         <p class="small-note count-line" id="orderCountLine"></p>
-      </section>
-
-
-      <!-- ================= TAB: INCOME (simple table) ================= -->
-      <section class="page hidden" id="page-income">
-        <p class="small-note">One row for each order. Declined orders are not counted. Profit = money received - Koko fee - items cost - other costs.</p>
-        <section class="glass area-table-card">
-          <div class="table-wrapper">
-            <table class="area-table income-table">
-              <thead>
-                <tr><th>Order ID</th><th>Date</th><th>Customer</th><th>Status</th><th class="num">Customer paid</th><th class="num">Koko fee</th><th class="num">Items cost</th><th class="num">Other costs</th><th class="num">Profit</th></tr>
-              </thead>
-              <tbody id="incomeTableBody"></tbody>
-              <tfoot>
-                <tr><td colspan="4">Total</td><td class="num" id="totalPaid">0</td><td class="num" id="totalKokoFee">0</td><td class="num" id="totalItemsCost">0</td><td class="num" id="totalOtherCosts">0</td><td class="num" id="totalNetProfit">0</td></tr>
-              </tfoot>
-            </table>
-          </div>
-        </section>
       </section>
 
 
@@ -238,7 +216,6 @@
               <div class="field"><label>Company name *</label><input class="input-box" name="name" maxlength="40" placeholder="e.g. Pronto" required></div>
               <div class="field"><label>Extra kg cost</label><input class="input-box" name="extra" type="number" min="0" step="any" value="0"></div>
               <div class="field"><label>COD fee</label><input class="input-box" name="cod" type="number" min="0" step="any" value="0"></div>
-              <div class="field"><label>Tracking link</label><input class="input-box" name="track" type="url" placeholder="https://courier.example/track?no="></div>
               <button class="btn primary" type="submit"><img class="icon" src="resource/svg/plus.svg" alt="">Add company</button>
             </form>
           </section>
@@ -248,7 +225,7 @@
             <div class="table-wrapper">
               <table class="area-table courier-table">
                 <thead>
-                  <tr><th>#</th><th>Courier</th><th>Extra kg cost (Rs.)</th><th>COD fee (Rs.)</th><th>Tracking link</th><th>Actions</th></tr>
+                  <tr><th>#</th><th>Courier</th><th>Extra kg cost (Rs.)</th><th>COD fee (Rs.)</th><th>Actions</th></tr>
                 </thead>
                 <tbody id="courierGrid"></tbody>
               </table>
@@ -332,7 +309,7 @@
           <div class="table-wrapper">
             <table class="area-table coupon-table">
               <thead>
-                <tr><th>Code</th><th>Offer</th><th>Min order</th><th>Payment</th><th>Active</th><th>Actions</th></tr>
+                <tr><th>Code</th><th>Offer</th><th>Min order</th><th>Payment</th><th>Actions</th></tr>
               </thead>
               <tbody id="couponGrid"></tbody>
             </table>
@@ -356,9 +333,9 @@
   <div id="toasts"></div>
 
   <!-- ../js/config.js = the ONE shared config (Google Sheet Web App link) used by the shop and this admin page -->
-  <script src="../js/config.js?v=20261205a"></script>
+  <script src="../js/config.js"></script>
   <!-- admin.js = talks to Google Sheet and fills the pages above -->
-  <script src="admin.js?v=20261205a"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 
 </html>

@@ -416,43 +416,13 @@ window.addEventListener("storage", e => { if (e.key === CART_KEY) { cart = loadC
 // ---------------------------------------------------------------------
 const SHOP_WHATSAPP = "94771037673";
 
-function openTrackModal() { $("trackResult").classList.add("hidden"); $("trackModal").classList.remove("hidden"); $("trackOrderIdInput").focus(); }
+function openTrackModal() { $("trackModal").classList.remove("hidden"); $("trackOrderIdInput").focus(); }
 function closeModal(id) { $(id).classList.add("hidden"); }
-
-// The steps a customer sees, in order. The key is the Status saved in the Google Sheet.
-const TRACK_STEPS = [
-  ["Placed", "Order placed"],
-  ["Order Accept", "Order accepted"],
-  ["Ready", "Packed and ready"],
-  ["Hand over to courier", "With the courier"],
-  ["Delivered", "Delivered"]
-];
-
-// trackOrderStatus(): asks the Google Sheet for this Order ID and shows the answer inside the pop-up.
-async function trackOrderStatus() {
+function trackOrderStatus() {
   const id = $("trackOrderIdInput").value.trim().toUpperCase();
   if (!id) return notify("Please enter your Order ID.");
-  const box = $("trackResult"), btn = $("trackBtn");
-  const waLink = `<a href="https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent("Hi Take it Easy.lk! Please check my order status. Order ID: " + id)}" target="_blank" rel="noopener">Ask us on WhatsApp</a>`;
-  box.classList.remove("hidden"); box.innerHTML = "Checking…"; btn.disabled = true;
-  try {
-    const r = await TIE_API.get("trackOrder", { orderId: id });
-    if (!r.found) { box.innerHTML = `<p><b>Order not found.</b> Please check the Order ID and try again.</p><p>${waLink}</p>`; return; }
-    let html = `<p class="track-id">${esc(r.orderId)}</p>`;
-    if (r.status === "Declined") html += `<p class="track-bad">This order was declined.</p>`;
-    else if (r.status === "Delivery Failed") html += `<p class="track-bad">The delivery failed. We will contact you.</p>`;
-    else {
-      const at = Math.max(0, TRACK_STEPS.findIndex(s => s[0] === r.status));       // which step we are at
-      html += `<ul class="track-steps">` + TRACK_STEPS.map((s, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}">${i <= at ? "&#10003;" : "&#9675;"} ${s[1]}</li>`).join("") + `</ul>`;
-    }
-    if (r.trackingNumber) {
-      html += `<p>Courier: <b>${esc(r.courier || "-")}</b><br>Tracking number: <b>${esc(r.trackingNumber)}</b></p>`;
-      if (/^https?:\/\//i.test(r.trackingUrl)) html += `<p><a href="${esc(r.trackingUrl)}" target="_blank" rel="noopener">Track your parcel on the courier site</a></p>`;
-    }
-    box.innerHTML = html;
-  } catch (err) {
-    box.innerHTML = `<p>We could not check it right now.</p><p>${waLink}</p>`;   // no internet / server problem: WhatsApp still works
-  } finally { btn.disabled = false; }
+  window.open(`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent("Hi Take it Easy.lk! Please check my order status. Order ID: " + id)}`, "_blank");
+  closeModal("trackModal");
 }
 
 // Esc closes the detail view and pop-ups
