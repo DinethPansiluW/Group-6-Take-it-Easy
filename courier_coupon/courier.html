@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+  courier.html = the Courier page (Companies + Areas & Prices)
+  courier.css  = colours (top of the file, in :root) and layout
+  courier.js   = talks to the Google Sheet and fills the tables
+  Put these 3 files in the same folder as admin.html (they use ../js/config.js and resource/svg/).
+-->
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Courier Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="courier.css">
+</head>
+
+<body>
+
+    <main class="main_container" id="app">
+
+        <div class="main_tabs">
+            <button class="tab_button on" data-tab="companies" type="button"><i class="dot"></i>Companies <b id="company_count">0</b></button>
+            <button class="tab_button" data-tab="areas" type="button"><i class="dot"></i>Areas &amp; Prices <b id="area_count">0</b></button>
+        </div>
+
+        <!-- ---------------- Add courier companies ---------------- -->
+        <div id="courier_page">
+            <section class="card form_container">
+                <div class="section_heading">
+                    <h3><img class="icon" src="/icons/truck.svg">Add courier company</h3>
+                </div>
+
+                <form id="courier_form" autocomplete="off">
+                    <div class="form_group">
+                        <label for="courier_name">COURIER NAME *</label>
+                        <input class="input_box" id="courier_name" name="name" maxlength="40" placeholder="e.g. Pronto" required>
+                    </div>
+                    <div class="form_group">
+                        <label for="extra_cost">EXTRA COST / EXTRA KG (LKR)</label>
+                        <input class="input_box" id="extra_cost" name="extra" type="number" min="0" step="any" value="0">
+                    </div>
+                    <div class="form_group">
+                        <label for="cod_extra_cost">COD EXTRA FEE (LKR)</label>
+                        <input class="input_box" id="cod_extra_cost" name="cod" type="number" min="0" step="any" value="0">
+                    </div>
+                    <button class="btn primary" id="courier_add_btn" type="submit"><img class="icon" src="/icons/plus.svg" alt="">Add Courier</button>
+                </form>
+            </section>
+
+            <!-- Display table section-->
+            <section class="card table_container">
+                <div class="table_wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Courier</th>
+                                <th>Extra kg cost (Rs.)</th>
+                                <th>COD fee (Rs.)</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="courier_table_body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="card empty hidden" id="courier_empty_message">
+                <img class="icon" src="icons/truck.svg" alt="">
+                <p>No courier companies yet — add your first one above.</p>
+            </div>
+        </div>
+
+        <!--Areas & Prices -->
+        <div id="district_page" class="hidden">
+
+            <section class="card form_container">
+                <div class="section_heading">
+                    <h3><img class="icon" src="/icons/pin.svg" alt="">Delivery areas &amp; courier prices</h3>
+                </div>
+
+                <form id="district_form" autocomplete="off">
+                    <div class="form_group">
+                        <label for="area_name">Area Name *</label>
+                        <input class="input_box" id="area_name" name="name" maxlength="60" placeholder="e.g. Colombo 1–15, Gampaha, Kandy" style="width: 400px;margin-bottom: 10px;" required>
+                    </div>
+                    <button class="btn primary" id="district_add_btn" type="submit"><img class="icon" src="/icons/plus.svg" alt="">Add area</button>
+
+                </form>
+            </section>
+
+            <div class="search_box">
+                <img class="icon" src="icons/search.svg" alt="">
+                <input class="input_box" id="area_search_input" placeholder="Search areas…" autocomplete="off" style="margin-bottom: 15px;">
+            </div>
+
+            <section class="card table_container">
+                <div class="table_wrapper">
+                    <table>
+                        <thead id="district_table_head"></thead>
+                        <tbody id="district_table_body"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        </div>
+
+    </main>
+
+    <!-- popup message -->
+    <div id="notification"></div>
+    <script src="courier.js"></script>
+</body>
+
+</html>
