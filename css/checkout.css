@@ -54,6 +54,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink)}
 #cartModal .step-stack input:not([type=radio]):not([type=checkbox]),#cartModal .step-stack select{width:100%}
 #cartModal input[type=radio],#cartModal input[type=checkbox]{width:auto;flex-shrink:0;accent-color:var(--ink)}
 #cartModal .radio-grid-2{grid-template-columns:1fr}
+.koko-badge{background:var(--butter);color:#5b5a10;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;margin-left:6px}
+.koko-note,.koko-settings{background:var(--butter);color:#4b4a0c;padding:14px 18px;border-radius:22px;margin-top:10px;font-size:13px}
 .coupon-msg{font-size:13px;margin:8px 0 12px;min-height:18px}
 .coupon-msg.ok{color:#14804a}.coupon-msg.warn{color:#9a6a00}.coupon-msg.err{color:#b91c1c}
 .order-sent-banner{display:flex;gap:14px;background:#d9f3e3;color:#14663d;padding:18px 20px;border-radius:22px}

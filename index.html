@@ -56,6 +56,7 @@
         <div class="hero-cards">
           <div class="hero-card tint-blush"><i class="fa-solid fa-tag"></i><p>Voucher discounts</p><span>Enter a voucher code at checkout and the discount is applied to your order.</span></div>
           <div class="hero-card tint-butter"><i class="fa-solid fa-truck-fast"></i><p>Free delivery offers</p><span>Selected vouchers give free or reduced delivery anywhere in Sri Lanka.</span></div>
+          <div class="hero-card tint-lilac"><i class="fa-solid fa-credit-card"></i><p>Pay later with Koko</p><span>Split the cost of bigger purchases when you pay with Koko.</span></div>
         </div>
       </div>
     </section>
@@ -197,7 +198,12 @@
               <input type="radio" name="payMethod" value="Bank Transfer" onchange="calculateCourierRates()" />
               <span>Bank Transfer</span>
             </label>
+            <label class="radio-card radio-card-wide">
+              <input type="radio" name="payMethod" value="Koko" onchange="calculateCourierRates()" />
+              <span>Koko &mdash; Buy Now, Pay Later <span id="kokoCardPct" class="koko-badge">+14%</span></span>
+            </label>
           </div>
+          <p id="kokoNote" class="koko-note hidden">Paying with Koko adds a <strong id="kokoNotePct">14%</strong> service charge to your total. Koko vouchers (if you have one) can be used with this option.</p>
         </div>
 
         <div class="form-group">
@@ -220,6 +226,7 @@
           <div class="summary-row"><span>Items Total:</span><span id="step3ItemsTotal">LKR 0</span></div>
           <div id="step3DiscountRow" class="summary-row text-green hidden"><span>Voucher Discount:</span><span id="step3Discount">- LKR 0</span></div>
           <div class="summary-row"><span>Courier Charge:</span><span id="step3CourierFee">LKR 0</span></div>
+          <div id="step3KokoRow" class="summary-row hidden"><span id="step3KokoLabel">Koko Service Charge:</span><span id="step3Koko">LKR 0</span></div>
           <p id="step3CouponNote" class="coupon-msg hidden"></p>
           <div class="summary-row grand-total">
             <span>Grand Total:</span><span id="step3GrandTotal">LKR 0</span>

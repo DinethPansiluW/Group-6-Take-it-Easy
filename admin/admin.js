@@ -373,7 +373,7 @@ function catApi(payload, from, to, okMsg) {
 //  1) if it already exists (any capital/small letters) -> just select it
 //  2) otherwise select it now, then SAVE it to the Sheet's Config tab (key CATEGORIES).
 // Config is read first and sent back unchanged except our row, so WhatsApp number,
-// other settings are never lost.
+// Koko %, etc. are never lost.
 async function addCategory() {
   const name = ($("#newCategoryInput").value || "").trim().replace(/\s+/g, " ");
   if (!name) return toast("Type a category name", "err");
@@ -976,7 +976,7 @@ document.addEventListener("change", e => {
    Money rules (same as the shop's app.js):
       Declined        -> nothing counted
       Delivery Failed -> no income, loss = delivery fee + additional cost
-      Others          -> revenue (total) - items cost - additional cost
+      Others          -> revenue (total - koko fee) - items cost - additional cost
    Writes touch ONE order row (updateOrder / deleteOrder in Code.gs).
    ===================================================================== */
 const STATUSES = ["To be processed", "Order Accept", "Ready", "Hand over to courier", "Delivered", "Delivery Failed", "Declined"];
@@ -988,11 +988,11 @@ function costs(o) {
   let items = []; try { items = JSON.parse(o.ItemsJSON || "[]") } catch (e) {}
   if (!Array.isArray(items)) items = [];
   const itemsCostRaw = items.reduce((s, i) => s + num(i.cost) * (num(i.qty) || 1), 0);
-  const extraRaw = num(o.AdditionalCost), fee = num(o.CourierFee), total = num(o.Total);
-  if (o.Status === "Declined") return { items, mode: "declined", paid: 0, revenue: 0, itemsCost: 0, delivery: 0, extra: 0, profit: 0, extraRaw };
-  if (o.Status === "Delivery Failed") return { items, mode: "failed", paid: 0, revenue: 0, itemsCost: 0, delivery: fee, extra: extraRaw, profit: -(fee + extraRaw), extraRaw };
-  const revenue = total;
-  return { items, mode: "normal", paid: total, revenue, itemsCost: itemsCostRaw, delivery: 0, extra: extraRaw, profit: revenue - itemsCostRaw - extraRaw, extraRaw };
+  const extraRaw = num(o.AdditionalCost), fee = num(o.CourierFee), total = num(o.Total), koko = num(o.KokoFee);
+  if (o.Status === "Declined") return { items, mode: "declined", paid: 0, koko: 0, revenue: 0, itemsCost: 0, delivery: 0, extra: 0, profit: 0, extraRaw };
+  if (o.Status === "Delivery Failed") return { items, mode: "failed", paid: 0, koko: 0, revenue: 0, itemsCost: 0, delivery: fee, extra: extraRaw, profit: -(fee + extraRaw), extraRaw };
+  const revenue = total - koko;
+  return { items, mode: "normal", paid: total, koko, revenue, itemsCost: itemsCostRaw, delivery: 0, extra: extraRaw, profit: revenue - itemsCostRaw - extraRaw, extraRaw };
 }
 // toWa(): turns a Sri Lankan phone number into the international form WhatsApp links need (94XXXXXXXXX).
 const toWa = n => { let d = String(n || "").replace(/\D/g, ""); if (!d) return ""; if (d.startsWith("00")) d = d.slice(2); if (d.startsWith("0")) d = "94" + d.slice(1); else if (d.length === 9) d = "94" + d; return d.length >= 9 ? d : "" };
@@ -1112,7 +1112,7 @@ function openOrder(id, keep = false) {
   drawer.innerHTML = `
   <div class="drawer-header"><div style="flex:1;min-width:0">
       <div class="small-note mono">${esc(o.Date || "")}</div><h3 class="mono"><span data-copy="${esc(o.OrderID)}" title="Click to copy" style="cursor:pointer">${esc(o.OrderID)}</span></h3>
-      <div style="margin-top:8px"><span class="tag">${esc(o.PaymentMethod || "COD")}</span></div></div>
+      <div style="margin-top:8px"><span class="tag ${o.PaymentMethod === "Koko" ? "koko" : ""}">${esc(o.PaymentMethod || "COD")}</span></div></div>
     <button class="icon-btn" data-act="close" title="Close">${ico("x")}</button></div>
   <div class="drawer-body">
     <div class="drawer-section"><h5>Customer</h5>
@@ -1126,9 +1126,11 @@ function openOrder(id, keep = false) {
       <div class="key-value"><span>Courier (${esc(o.CourierName || "—")})</span><span>${money(o.CourierFee)}</span></div>
       ${num(o.Discount) > 0 ? `<div class="key-value"><span>Voucher ${esc(o.CouponCode)}</span><span class="neg">− ${money(o.Discount)}</span></div>` : ""}
       <div class="key-value total"><span>Customer total</span><span>${money(o.Total)}</span></div>
+      ${num(o.KokoSurcharge) > 0 ? `<div class="key-value"><span>Koko service charge</span><span>+ ${money(o.KokoSurcharge)}</span></div>` : ""}
       <div style="height:10px"></div>
       ${c.mode === "declined" ? `<p class="muted">Declined — not counted in income.</p>` : `
         ${c.mode === "normal" ? `<div class="key-value"><span>Revenue received</span><span>${money(c.revenue)}</span></div><div class="key-value"><span>Items cost</span><span class="neg">− ${money(c.itemsCost)}</span></div>` : `<div class="key-value"><span>Failed delivery fee</span><span class="neg">− ${money(c.delivery)}</span></div>`}
+        ${c.koko ? `<div class="key-value"><span>Koko fee</span><span class="neg">− ${money(c.koko)}</span></div>` : ""}
         ${c.extra ? `<div class="key-value"><span>Additional cost</span><span class="neg">− ${money(c.extra)}</span></div>` : ""}
         <div class="key-value total"><span>${c.profit < 0 ? "Net loss" : "Net profit"}</span><span class="${c.profit < 0 ? "neg" : "pos"}">${money(c.profit)}</span></div>`}
     </div>

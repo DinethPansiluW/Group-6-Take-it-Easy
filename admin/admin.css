@@ -683,6 +683,10 @@ main {
   font-weight: 800;
   letter-spacing: -0.02em;
   display: block;
+.tag.koko {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+}
   white-space: nowrap;
 }
 .status {
