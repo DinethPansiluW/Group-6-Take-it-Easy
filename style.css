@@ -73,7 +73,7 @@ body{background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothi
 .product-title{font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
 .product-footer{border:0!important;padding:0!important}
 .price-label{display:none}
-.price-val{font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.price-val{font-size:18px;font-weight:800;letter-spacing:-.02em;color:#059669}
 /* product detail */
 .back-btn{margin-bottom:18px}
 .pd{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
