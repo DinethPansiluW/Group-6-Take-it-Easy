@@ -1,2 +1,0 @@
-# Nothing is ignored: admin/, js/api.js and js/config.js must be uploaded,
-# otherwise #admin and the shop cannot load on the live site.
