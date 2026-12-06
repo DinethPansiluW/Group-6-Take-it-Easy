@@ -2,154 +2,143 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Checkout | Take it Easy</title>
-  <link rel="icon" type="image/png" href="../assets/favicon.png" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="icon" type="image/png" href="../assets/icon.png" />
   <link rel="stylesheet" href="../css/checkout.css" />
 </head>
 <body>
 
-  <!-- TOP BAR: logo + back to shop -->
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a href="../index.html"><img class="logo" src="../assets/logo.png" alt="Take it Easy" /></a>
-      <a href="../index.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Back to shop</a>
-    </div>
+  <!-- Navigation Bar-->
+  <header class="navBar">
+    <a href="../index.html"><img class="myLogo" src="../assets/logo.png" alt="Take it Easy" /></a>
+    <a href="../index.html" class="btn btnOutline"><img class="icon" src="../assets/icons/arrowLeft.png" alt="BackToShop" /> Back to shop</a>
   </header>
 
-  <main class="wrap page">
-    <h1 id="cartPageTitle"><i class="fa-solid fa-cart-shopping"></i> Your Shopping Cart</h1>
+  <main class="page">
+    <h1 id="cartTitle"><img class="icon" src="../assets/icons/cart-shopping.png" alt="" /> Your Shopping Cart</h1>
 
     <div class="card">
 
       <!-- Cart is empty -->
-      <div id="emptyCart" class="hidden empty-cart">
+      <div id="emptyCart" class="hidden emptyCart">
         <p>Your cart is empty.</p>
-        <a href="../index.html" class="btn btn-primary">Continue shopping</a>
+        <a href="../index.html" class="btn btnGreen">Continue shopping</a>
       </div>
 
       <!-- Step 1: Cart items -->
       <div id="checkoutStep1">
         <div id="cartItemsContainer"></div>
-        <div class="summary-box">
-          <div class="summary-row"><span>Subtotal:</span><strong id="cartSubtotal">LKR 0</strong></div>
-          <div class="summary-row muted-text"><span>Total Parcel Weight:</span><span id="cartWeight">0 g</span></div>
+        <div class="summaryBox">
+          <div class="summaryRow"><span>Subtotal:</span><strong id="cartSubtotal">LKR 0</strong></div>
+          <div class="summaryRow mutedText"><span>Total Parcel Weight:</span><span id="cartWeight">0 g</span></div>
         </div>
-        <button onclick="showVerificationNotice()" class="btn btn-primary btn-lg w-full">Proceed to Checkout</button>
+        <button onclick="showVerificationNotice()" class="btn btnGreen btnLarge wFull">Proceed to Checkout</button>
       </div>
 
       <!-- Step 2: Important confirmation notice -->
-      <div id="checkoutNoticeStep" class="hidden notice-step">
-        <div class="notice-icon"><i class="fa-solid fa-phone-volume"></i></div>
+      <div id="checkoutNoticeStep" class="hidden noticeStep">
+        <img class="icon noticeIcon" src="../assets/icons/phone-volume-green.png" alt="" />
         <h2>Important Order Verification Notice</h2>
-        <div class="notice-box">
+        <div class="noticeBox">
           "ඔබ මෙම ඇණවුම Checkout කළ පමණින් අපි භාණ්ඩ එවනු නොලැබේ. ඔබගේ විස්තර ලබා ගැනීමෙන් පසු අපගේ නියෝජිතයෙකු ඔබට <strong>දුරකථන ඇමතුමක් (Call) හෝ WhatsApp පණිවිඩයක්</strong> ලබා දී ඇණවුම තහවුරු (Confirm) කර ගැනීමෙන් පසුව පමණක් පාර්සලය එවනු ලැබේ."
         </div>
-        <div class="notice-actions">
-          <button onclick="backToCart()" class="btn btn-outline">Back</button>
-          <button onclick="goToCourierStep()" class="btn btn-primary">Accept &amp; Continue</button>
+        <div class="noticeActions">
+          <button onclick="backToCart()" class="btn btnOutline">Back</button>
+          <button onclick="goToCourierStep()" class="btn btnGreen">Accept &amp; Continue</button>
         </div>
       </div>
 
       <!-- Step 3: District, payment and courier -->
-      <div id="checkoutStep3" class="hidden step-stack">
-        <div class="form-group">
+      <div id="checkoutStep3" class="hidden orderCards">
+        <div class="formGroup">
           <label for="districtSelect">Select Delivery District / Area *</label>
           <select id="districtSelect" onchange="calculateCourierRates()">
             <option value="">-- Choose Area / District --</option>
           </select>
         </div>
 
-        <div class="form-group">
+        <div class="formGroup">
           <label>Payment Method *</label>
-          <div class="radio-grid">
-            <label class="radio-card">
+          <div class="radioGrid">
+            <label class="radioCard">
               <input type="radio" name="payMethod" value="COD" checked onchange="calculateCourierRates()" />
               <span>Cash on Delivery (COD)</span>
             </label>
-            <label class="radio-card">
+            <label class="radioCard">
               <input type="radio" name="payMethod" value="Bank Transfer" onchange="calculateCourierRates()" />
               <span>Bank Transfer</span>
             </label>
-            <label class="radio-card radio-card-wide">
-              <input type="radio" name="payMethod" value="Koko" onchange="calculateCourierRates()" />
-              <span>Koko &mdash; Buy Now, Pay Later <span id="kokoCardPct" class="koko-badge">+14%</span></span>
-            </label>
           </div>
-          <p id="kokoNote" class="koko-note hidden">Paying with Koko adds a <strong id="kokoNotePct">14%</strong> service charge to your total. Koko vouchers (if you have one) can be used with this option.</p>
         </div>
 
-        <div class="form-group">
+        <div class="formGroup">
           <label>Select Courier Company *</label>
           <div id="courierOptionsList">
-            <p class="muted-text">Please select an area first to view available courier options.</p>
+            <p class="mutedText">Please select an area first to view available courier options.</p>
           </div>
         </div>
 
-        <div class="form-group">
+        <div class="formGroup">
           <label for="couponInput">Coupon / Voucher Code</label>
-          <div class="coupon-row">
+          <div class="couponRow">
             <input id="couponInput" type="text" placeholder="Have a coupon code?" class="uppercase" />
-            <button type="button" onclick="applyCoupon()" class="btn btn-primary">Apply</button>
+            <button type="button" onclick="applyCoupon()" class="btn btnGreen">Apply</button>
           </div>
-          <p id="couponMsg" class="coupon-msg"></p>
+          <p id="couponMsg" class="couponMsg"></p>
         </div>
 
-        <div class="summary-box">
-          <div class="summary-row"><span>Items Total:</span><span id="step3ItemsTotal">LKR 0</span></div>
-          <div id="step3DiscountRow" class="summary-row text-green hidden"><span>Voucher Discount:</span><span id="step3Discount">- LKR 0</span></div>
-          <div class="summary-row"><span>Courier Charge:</span><span id="step3CourierFee">LKR 0</span></div>
-          <div id="step3KokoRow" class="summary-row hidden"><span id="step3KokoLabel">Koko Service Charge:</span><span id="step3Koko">LKR 0</span></div>
-          <p id="step3CouponNote" class="coupon-msg hidden"></p>
-          <div class="summary-row grand-total"><span>Grand Total:</span><span id="step3GrandTotal">LKR 0</span></div>
+        <div class="summaryBox">
+          <div class="summaryRow"><span>Items Total:</span><span id="step3ItemsTotal">LKR 0</span></div>
+          <div id="step3DiscountRow" class="summaryRow discountText hidden"><span>Voucher Discount:</span><span id="step3Discount">- LKR 0</span></div>
+          <div class="summaryRow"><span>Courier Charge:</span><span id="step3CourierFee">LKR 0</span></div>
+          <p id="step3CouponNote" class="couponMsg hidden"></p>
+          <div class="summaryRow grandTotal"><span>Grand Total:</span><span id="step3GrandTotal">LKR 0</span></div>
         </div>
 
-        <button onclick="goToPersonalStep()" class="btn btn-primary btn-lg w-full">Next: Enter Delivery Details</button>
+        <button onclick="goToPersonalStep()" class="btn btnGreen btnLarge wFull">Next: Enter Delivery Details</button>
       </div>
 
       <!-- Step 4: Customer details -->
-      <div id="checkoutStep4" class="hidden step-stack">
+      <div id="checkoutStep4" class="hidden orderCards">
         <h2>Customer Delivery Details</h2>
         <input id="custName" type="text" placeholder="Full Name *" />
         <input id="custAddress" type="text" placeholder="Full Delivery Address *" />
         <input id="custPhone" type="tel" placeholder="Phone / WhatsApp Number *" />
-        <button id="finalOrderBtn" onclick="finalizeOrder()" class="btn btn-whatsapp btn-lg w-full">
-          <i class="fa-brands fa-whatsapp"></i> Confirm Order &amp; Send to WhatsApp
+        <button id="finalOrderBtn" onclick="finalizeOrder()" class="btn btnWhatsapp btnLLarge wFull">
+          <img class="icon" src="../assets/icons/whatsapp-white.png" alt="" /> Confirm Order &amp; Send to WhatsApp
         </button>
       </div>
 
       <!-- Step 5: Order received -> Order ID -> WhatsApp -->
-      <div id="checkoutSuccessStep" class="hidden step-stack">
-        <div class="order-sent-banner">
-          <i class="fa-solid fa-circle-check"></i>
+      <div id="checkoutSuccessStep" class="hidden orderCards">
+        <div class="orderSentBanner">
+          <img class="icon" src="../assets/icons/circle-check-green.png" alt="" />
           <div>
             <strong>Your details have been received!</strong>
             <p>Your order is saved. Please save your Order ID, then continue to WhatsApp to send your order details.</p>
           </div>
         </div>
 
-        <div class="order-id-box">
-          <span class="muted-text">Your Order ID</span>
+        <div class="orderIdBox">
+          <span class="mutedText">Your Order ID</span>
           <strong id="successOrderId">TIE-000000</strong>
-          <button type="button" onclick="copyOrderId()" id="copyIdBtn" class="btn btn-outline btn-sm"><i class="fa-regular fa-copy"></i> Copy this ID</button>
-          <p class="muted-text">Please take a screenshot or copy this Order ID. You need it to track your order.</p>
+          <button type="button" onclick="copyOrderId()" id="copyIdBtn" class="btn btnOutline btnSmall"><img class="icon" src="../assets/icons/copy.png" alt="" /> Copy this ID</button>
+          <p class="mutedText">Please take a screenshot or copy this Order ID. You need it to track your order.</p>
         </div>
 
-        <p class="muted-text center">After you copy or screenshot your Order ID, click the button below to continue to WhatsApp.</p>
-        <a id="openWaBtn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg w-full">
-          <i class="fa-brands fa-whatsapp"></i> I have saved my Order ID &mdash; Continue to WhatsApp
+        <p class="mutedText center">After you copy or screenshot your Order ID, click the button below to continue to WhatsApp.</p>
+        <a id="openWaBtn" href="#" target="_blank" rel="noopener" class="btn btnWhatsapp btnLarge wFull">
+          <img class="icon" src="../assets/icons/whatsapp-white.png" alt="" /> I have saved my Order ID &mdash; Continue to WhatsApp
         </a>
 
-        <div class="wa-fallback">
+        <div class="waFallback">
           <h3>WhatsApp did not open?</h3>
-          <p class="muted-text">No problem. Copy the message below and send it to our WhatsApp number <strong id="successSellerNumber"></strong>.</p>
+          <p class="mutedText">No problem. Copy the message below and send it to our WhatsApp number <strong id="successSellerNumber"></strong>.</p>
           <textarea id="orderMessageText" readonly rows="12"></textarea>
-          <button type="button" onclick="copyOrderMessage()" id="copyMsgBtn" class="btn btn-primary w-full"><i class="fa-regular fa-copy"></i> Copy Message</button>
+          <button type="button" onclick="copyOrderMessage()" id="copyMsgBtn" class="btn btnGreen wFull"><img class="icon" src="../assets/icons/copy-white.png" alt="" /> Copy Message</button>
         </div>
 
-        <a href="../index.html" class="btn btn-outline w-full">Back to Shop</a>
+        <a href="../index.html" class="btn btnOutline wFull">Back to Shop</a>
       </div>
 
     </div>
