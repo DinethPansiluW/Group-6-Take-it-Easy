@@ -3,13 +3,14 @@
 //  Order: 1 (removed) > 2 State > 3 Helpers > 4 Route (#admin) > 5 Load items
 //         6 Categories > 7 Product cards > 8 Search > 9 Product detail
 //         10 Cart > 11 Track order > 12 Footer > 13 Hero > 14 Start
-//  Cart + checkout is done by js/checkout.js (drawer). Admin is in admin/ (admin/admin.html).
+//  Cart + checkout is a separate page: html/checkout.html (js/checkout.js). Admin is in admin/ (admin/admin.html).
 // =====================================================================
 
 // ---------------------------------------------------------------------
 //  2. STATE
 // ---------------------------------------------------------------------
 const CART_KEY = "tie_cart";          // same key js/checkout.js reads
+const BUY_NOW_KEY = "tie_buynow";     // the "Buy now" item is passed to the checkout page with this key
 let items = [];                       // items shown in the shop (loaded from the Google Sheet)
 let selectedCategory = "All";
 let activeDetailItem = null;          // item open in the detail view
@@ -360,7 +361,7 @@ function buildDetailCartItem() {
   return { cartKey: item.ID + "_" + variant, id: item.ID, name: item.Name, variant, price, cost, weight, image, stock: detailStock(), qty: detailQty };
 }
 
-// Add to cart: stock check, save, then open the cart drawer
+// Add to cart: stock check, save the item (does NOT open the checkout page)
 function addDetailToCart() {
   if (!activeDetailItem) return false;
   const line = buildDetailCartItem();
@@ -369,9 +370,8 @@ function addDetailToCart() {
   if (line.stock <= 0) { notify(`${line.name}${line.variant ? " (" + line.variant + ")" : ""} is out of stock.`); return false; }
   if (already + line.qty > line.stock) { notify(`Only ${line.stock} item(s) available. You already have ${already} in your cart.`); return false; }
   if (existing) existing.qty += line.qty; else cart.push(line);
-  saveCart();
-  showStorefrontCatalog();
-  openCart();
+  saveCart();                             // saves + updates the cart count; the checkout page opens only from the Cart button
+  notify(`${line.name}${line.variant ? " (" + line.variant + ")" : ""} added to cart.`);
   return true;
 }
 
@@ -381,13 +381,13 @@ function buyNowDetail() {
   const line = buildDetailCartItem();
   if (line.stock <= 0) return notify(`${line.name}${line.variant ? " (" + line.variant + ")" : ""} is out of stock.`);
   if (line.qty > line.stock) return notify(`Only ${line.stock} item(s) available.`);
-  showStorefrontCatalog();
-  if (typeof window.openBuyNow === "function") window.openBuyNow(line);
-  else notify("Checkout is not loaded. Check that js/checkout.js is in the js folder.");
+  try { sessionStorage.setItem(BUY_NOW_KEY, JSON.stringify(line)); }
+  catch (e) { return notify("Could not start Buy now. Please try again."); }
+  window.location.href = "html/checkout.html?buynow=1";
 }
 
 // ---------------------------------------------------------------------
-//  10. CART  (stored in localStorage, shown by js/checkout.js)
+//  10. CART  (stored in localStorage, shown on html/checkout.html)
 // ---------------------------------------------------------------------
 function loadCart() {
   try { const c = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); return Array.isArray(c) ? c : []; }
@@ -401,15 +401,16 @@ function updateBadges() {
   $("cartCount").innerText = cart.reduce((s, c) => s + (Number(c.qty) || 0), 0);
 }
 
-// Open the cart / checkout drawer
+// Cart button: open the checkout page
 function openCart() {
-  if (typeof window.openCheckout === "function") window.openCheckout();
-  else notify("Checkout is not loaded. Check that js/checkout.js is in the js folder.");
+  cart = loadCart();
+  if (cart.length === 0) return notify("Your cart is empty!");
+  window.location.href = "html/checkout.html";
 }
 
-// Cart changed inside the drawer (or in another tab): update the badge
-window.addEventListener("tie-cart-changed", () => { cart = loadCart(); updateBadges(); });
+// Cart changed in another tab, or we came back from the checkout page: update the badge
 window.addEventListener("storage", e => { if (e.key === CART_KEY) { cart = loadCart(); updateBadges(); } });
+window.addEventListener("pageshow", () => { cart = loadCart(); updateBadges(); });
 
 // ---------------------------------------------------------------------
 //  11. TRACK ORDER  (sends the order id to our WhatsApp)
