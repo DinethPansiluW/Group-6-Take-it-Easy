@@ -1,6 +1,6 @@
 
 
-const CART_KEY = "tie_cart";          // same keys as script.js
+const CART_KEY = "tie_cart";         
 const BUY_NOW_KEY = "tie_buynow";
 const STEPS = ["checkoutStep1", "checkoutNoticeStep", "checkoutStep3", "checkoutStep4", "checkoutSuccessStep"];
 
@@ -12,18 +12,19 @@ let courierOptions = [];      // couriers shown for the chosen area: { name, fee
 let selectedCourier = null;   // one of courierOptions
 let appliedCoupon = null;     // voucher the customer applied
 
-// ---------- SMALL HELPERS ----------
+
 function $(id) {
   return document.getElementById(id);
 }
 
+// Money LKR + Number Converter
 function money(n) {
   let amount = Number(n);
   if (isNaN(amount)) amount = 0;
   return "LKR " + amount.toLocaleString();
 }
 
-// Makes text safe to put inside HTML
+// Symbol Converter
 function esc(text) {
   if (text === null || text === undefined) return "";
   let s = String(text);
@@ -35,7 +36,7 @@ function esc(text) {
   return s;
 }
 
-// Google Drive images: ask for a small size so the page loads faster
+// Cart Image Thumbnail Load
 function smallImage(url) {
   url = String(url).trim();
   if (url.indexOf("googleusercontent.com/d/") !== -1) {
@@ -44,11 +45,13 @@ function smallImage(url) {
   return url;
 }
 
+// Buy Now or Cart Load
 function getCheckoutItems() {
   if (buyNowItems !== null) return buyNowItems;
   return cart;
 }
 
+// Cart List Load
 function loadCart() {
   try {
     const saved = JSON.parse(localStorage.getItem(CART_KEY));
@@ -57,11 +60,12 @@ function loadCart() {
   return [];
 }
 
+// Cart Save in Local Storage
 function saveCart() {
   try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
 }
 
-// Value from the "config" sheet
+// google sheet table value call
 function getConfigValue(key, fallback) {
   for (let i = 0; i < storeData.config.length; i++) {
     const row = storeData.config[i];
@@ -72,13 +76,14 @@ function getConfigValue(key, fallback) {
   return fallback;
 }
 
+// COd or Bank Transfer select
 function getPayMethod() {
   const radio = document.querySelector('input[name="payMethod"]:checked');
   if (radio) return radio.value;
   return "COD";
 }
 
-// Show one step and hide the others
+// Payment Pages Trasnition
 function showStep(id) {
   for (let i = 0; i < STEPS.length; i++) {
     if (STEPS[i] === id) {
@@ -91,7 +96,7 @@ function showStep(id) {
 }
 
 // ---------- START ----------
-// "Buy now": script.js saved the single item in sessionStorage
+// Buy Now Option - Session storage
 if (new URLSearchParams(location.search).get("buynow")) {
   try {
     const line = JSON.parse(sessionStorage.getItem(BUY_NOW_KEY));
@@ -108,7 +113,7 @@ if (buyNowItems !== null) {
 renderCartItems();
 loadStoreData();
 
-// Latest prices / stock / areas / couriers from the Google Sheet
+// Google Sheet Load ( Courier, Areas, Coupoun, Items)
 async function loadStoreData() {
   try {
     const data = await TIE_API.get("getAll");
@@ -118,7 +123,7 @@ async function loadStoreData() {
     if (data.courierPrices) storeData.courierPrices = data.courierPrices;
     if (data.config) storeData.config = data.config;
 
-    // the customer may already be on step 3 while this loads
+    //Server delay detail loa dfix
     if (!$("checkoutStep3").classList.contains("hidden")) {
       populateDistricts();
       calculateCourierRates();
@@ -128,15 +133,14 @@ async function loadStoreData() {
   }
 }
 
-// ---------- STOCK ----------
-// How many of this cart item can still be bought (variant stock or item stock)
+// Stock Check
 function getLineAvailableStock(line) {
   let item = null;
   for (let i = 0; i < storeData.items.length; i++) {
     if (String(storeData.items[i].ID) === String(line.id)) item = storeData.items[i];
   }
 
-  // item not found in the sheet: use the stock saved in the cart
+  // Item not lao din sheet-use stock in cart
   if (item === null) {
     if (isNaN(Number(line.stock))) return 9999;
     return Number(line.stock);
@@ -152,7 +156,7 @@ function getLineAvailableStock(line) {
   } catch (e) {}
   if (!Array.isArray(variants)) variants = [];
 
-  // item has variants (size, colour...): use the stock of the chosen variant
+  // Varient stock count
   if (variants.length > 0) {
     for (let i = 0; i < variants.length; i++) {
       if (String(variants[i].name) === String(line.variant)) {
@@ -169,7 +173,7 @@ function getLineAvailableStock(line) {
   return stock;
 }
 
-// true when every item is in stock (otherwise shows a message and returns false)
+// Cart Item Out of stock erorr
 function validateCartStock() {
   const items = getCheckoutItems();
   for (let i = 0; i < items.length; i++) {
@@ -190,7 +194,7 @@ function validateCartStock() {
   return true;
 }
 
-// ---------- STEP 1: CART ----------
+// Cart Item by item show and weight and price 
 function renderCartItems() {
   const items = getCheckoutItems();
 
@@ -210,22 +214,23 @@ function renderCartItems() {
   for (let idx = 0; idx < items.length; idx++) {
     const c = items[idx];
 
-    // only when the item has an image
+    // if item has image
     let imageHtml = "";
     if (c.image) {
       imageHtml = `<img class="cartThumb" src="${esc(smallImage(c.image))}" alt="" />`;
     }
 
-    // only when the item has a variant
+    // if item has variant
     let variantHtml = "";
     if (c.variant) {
       variantHtml = `<span class="cartChip">${esc(c.variant)}</span>`;
     }
 
-    // no weight saved: use 350g
+    // no weight items default 0g
     let weight = Number(c.weight);
-    if (!weight) weight = 350;
+    if (!weight) weight = 0;
 
+    // Item card Create
     html += `
       <div class="cartRow">
         ${imageHtml}
@@ -249,12 +254,13 @@ function renderCartItems() {
   $("cartWeight").innerText = totals.weight + " g";
 }
 
+// Item Qty Change
 function changeQty(idx, change) {
   const items = getCheckoutItems();
   const line = items[idx];
   if (!line) return;
 
-  // adding more: check the stock first
+  // When Adding Stock Check
   if (change > 0) {
     const available = getLineAvailableStock(line);
     if (Number(line.qty) + change > available) {
@@ -270,13 +276,14 @@ function changeQty(idx, change) {
   renderCartItems();
 }
 
+// Remove Item Button
 function removeCartItem(idx) {
   getCheckoutItems().splice(idx, 1);
   if (buyNowItems === null) saveCart();
   renderCartItems();
 }
 
-// Items total, parcel weight and the item list that is saved with the order
+// Cart Item Total Price Weight Calculation
 function getCartTotals() {
   const items = getCheckoutItems();
   let subtotal = 0;
@@ -287,7 +294,7 @@ function getCartTotals() {
     const c = items[i];
 
     let itemWeight = Number(c.weight);
-    if (!itemWeight) itemWeight = 350;
+    if (!itemWeight) itemWeight = 0;
 
     let name = c.name;
     if (c.variant) name = name + " (" + c.variant + ")";
@@ -300,23 +307,25 @@ function getCartTotals() {
   return { subtotal: subtotal, weight: weight, itemsDetail: itemsDetail };
 }
 
-// ---------- STEP 2: NOTICE ----------
+//Go to Imprtant Notice Page
 function showVerificationNotice() {
   showStep("checkoutNoticeStep");
 }
 
+// Back to Cart Button
 function backToCart() {
   showStep("checkoutStep1");
   renderCartItems();
 }
 
+// I Understand Button
 function goToCourierStep() {
   showStep("checkoutStep3");
   populateDistricts();
   calculateCourierRates();
 }
 
-// ---------- STEP 3: AREA, PAYMENT, COURIER, VOUCHER ----------
+//District Load from teh sheet, and customer data lao dfrom local storage
 function populateDistricts() {
   const select = $("districtSelect");
   const keep = select.value;   // keep the area the customer already chose
@@ -342,7 +351,7 @@ function populateDistricts() {
   if (keep !== "") select.value = keep;
 }
 
-// Finds a courier company in the Couriers sheet by name (null if not found)
+// Courier Commpnay Name Load From sheet
 function findCourier(name) {
   const wanted = String(name).trim().toLowerCase();
   for (let i = 0; i < storeData.couriers.length; i++) {
@@ -353,7 +362,7 @@ function findCourier(name) {
   return null;
 }
 
-// Fill the courier list for the chosen area (called when the area or payment method changes)
+//Courier COmpanies Laod & Company Price Calculate
 function calculateCourierRates() {
   const district = $("districtSelect").value;
   const payMethod = getPayMethod();
@@ -363,18 +372,18 @@ function calculateCourierRates() {
   selectedCourier = null;
   courierOptions = [];
 
-  // no area chosen yet
+  // no choosed area
   if (district === "") {
     list.innerHTML = `<p class="mutedText">Please select an area first to view available courier options.</p>`;
     updateStep3Totals();
     return;
   }
 
-  // extra kg after the first 1kg
+  // Extra Kgs
   let extraKg = 0;
   if (totals.weight > 1000) extraKg = Math.ceil((totals.weight - 1000) / 1000);
 
-  // couriers that have a price for this area
+  // Courier Price of Area
   for (let i = 0; i < storeData.courierPrices.length; i++) {
     const price = storeData.courierPrices[i];
 
@@ -382,25 +391,25 @@ function calculateCourierRates() {
       const courier = findCourier(price.CourierName);
 
       if (courier !== null) {
-        // cost of each extra kg (100 if the sheet has none)
+        // Extra cost for weight
         let extraKgCost = Number(courier.AdditionalCostKg);
         if (!extraKgCost) extraKgCost = 100;
 
-        // COD fee is added only for Cash on Delivery
+        // Cod additional fee Add
         let codFee = 0;
         if (payMethod === "COD") {
           codFee = Number(courier.COD_Fee);
           if (!codFee) codFee = 0;
         }
 
-        // fee = first 1kg + extra kg + COD fee
+        // Total fee Calculate
         const fee = Number(price.Price1Kg) + extraKg * extraKgCost + codFee;
         courierOptions.push({ name: price.CourierName, fee: fee });
       }
     }
   }
 
-  // no courier delivers to this area
+  // If courier charges not available msg show
   if (courierOptions.length === 0) {
     list.innerHTML = `<p class="couponMsg err">Sorry, no courier company delivers to ${esc(district)} at the moment. Please choose another area.</p>`;
     updateStep3Totals();
@@ -420,14 +429,13 @@ function calculateCourierRates() {
   updateStep3Totals();
 }
 
+// If Custome rcourier option set teh recalculate prices
 function selectCourier(i) {
   selectedCourier = courierOptions[i];
   updateStep3Totals();
 }
 
-// ----- voucher -----
-// Voucher discount (same rules as couponDiscount_() in admin/Code.gs)
-// Returns { discount: amount, reason: text when the voucher cannot be used }
+// Voucher Apply and Errors shwo
 function couponDiscount(c, itemsTotal, courierFee, payMethod) {
   if (c === null) return { discount: 0, reason: "" };
 
@@ -440,7 +448,7 @@ function couponDiscount(c, itemsTotal, courierFee, payMethod) {
     return { discount: 0, reason: "Minimum order of LKR " + minOrder.toLocaleString() + " is needed for this voucher." };
   }
 
-  // voucher can be limited to one payment method
+  // if roucher limitee dto one payment methrod
   let appliesTo = c.AppliesTo;
   if (!appliesTo) appliesTo = "All";
   if (appliesTo !== "All" && appliesTo !== payMethod) {
@@ -458,13 +466,14 @@ function couponDiscount(c, itemsTotal, courierFee, payMethod) {
     discount = Math.min(Number(c.Value) || 0, courierFee);
   }
 
-  // discount can not be more than the whole bill
+  // Discont no mnore that bill Total
   if (discount > itemsTotal + courierFee) discount = itemsTotal + courierFee;
   if (discount < 0) discount = 0;
 
   return { discount: discount, reason: "" };
 }
 
+// Vouvher check on sheet
 async function applyCoupon() {
   const code = $("couponInput").value.trim().toUpperCase();
   appliedCoupon = null;
@@ -483,7 +492,8 @@ async function applyCoupon() {
   updateStep3Totals();
 }
 
-// Update all the amounts and the voucher message in step 3
+// Item Total, Courier fee, Discount UpdateDiscount, Grand Total.
+// Voucher apply errors show
 function updateStep3Totals() {
   const totals = getCartTotals();
   const payMethod = getPayMethod();
@@ -532,6 +542,7 @@ function updateStep3Totals() {
   $("couponMsg").className = "couponMsg " + cssClass;
 }
 
+// Customer empty details alert
 function goToPersonalStep() {
   if (!validateCartStock()) return;
   if ($("districtSelect").value === "") {
@@ -545,7 +556,7 @@ function goToPersonalStep() {
   showStep("checkoutStep4");
 }
 
-// ---------- STEP 4: PLACE THE ORDER ----------
+// Stock cehck and custome details add
 async function finalizeOrder() {
   if (!validateCartStock()) {
     backToCart();
@@ -599,8 +610,6 @@ async function finalizeOrder() {
     Status: "Placed",
     CouponCode: couponCode,
     Discount: result.discount,
-    KokoSurcharge: 0,   // Koko removed (kept as 0 so the sheet columns stay filled)
-    KokoFee: 0
   };
 
   // Send the order to the Google Sheet. The server calculates the prices again and returns the real Order ID.
@@ -616,7 +625,7 @@ async function finalizeOrder() {
   }
   button.disabled = false;
 
-  // ----- WhatsApp message -----
+  // Whatsapp msg
   let lines = totals.itemsDetail;
   try { lines = JSON.parse(order.ItemsJSON); } catch (e) {}
 
@@ -655,7 +664,7 @@ ${itemLines}
 *Courier Fee:* ${money(order.CourierFee)}
 *GRAND TOTAL: ${money(order.Total)}*`;
 
-  // the order is saved: clear the cart ("Buy now" leaves the normal cart alone)
+  // After Order Create Clear the cart
   if (buyNowItems !== null) {
     buyNowItems = null;
     try { sessionStorage.removeItem(BUY_NOW_KEY); } catch (e) {}
@@ -664,16 +673,16 @@ ${itemLines}
     cart = [];
   }
 
-  // show the Order ID BEFORE the customer goes to WhatsApp
+  // show the order is customer before go to whatsap
   showStep("checkoutSuccessStep");
   $("cartTitle").innerHTML = '<img class="icon" src="../assets/icons/circle-check.png" alt="" /> Order Received';
   $("successOrderId").innerText = order.OrderID;
   $("successSellerNumber").innerText = "+" + sellerWa;
-  $("orderMessageText").value = msg.split("*").join("");   // plain text copy (no * signs)
+  $("orderMessageText").value = msg.split("*").join("");
   $("openWaBtn").href = "https://wa.me/" + sellerWa + "?text=" + encodeURIComponent(msg);
 }
 
-// ---------- STEP 5: COPY BUTTONS ----------
+// Copiued button function
 function copyText(text, buttonId, doneLabel) {
   if (!navigator.clipboard) {
     alert("Could not copy. Please copy it by hand.");
@@ -691,10 +700,12 @@ function copyText(text, buttonId, doneLabel) {
   });
 }
 
+// Order iD copy
 function copyOrderId() {
   copyText($("successOrderId").innerText, "copyIdBtn", "Copied!");
 }
 
+// Order msg copy
 function copyOrderMessage() {
   copyText($("orderMessageText").value, "copyMsgBtn", "Message copied!");
 }
