@@ -132,43 +132,6 @@ h3 { font-size: 16px; }
 
 .btnWhatsapp:hover:not(:disabled) { background: #178a47; }
 
-/*Forms*/
-input[type=text], input[type=tel], select, textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 14px;
-  background: #fff;
-}
-
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: var(--green);
-}
-
-.formGroup > label {
-  display: block;
-  font-weight: 700;
-  font-size: 14px;
-  margin-bottom: 6px;
-}
-
-.couponRow {
-  display: flex;
-  gap: 8px;
-}
-
-.couponMsg {
-  font-size: 13px;
-  margin-top: 8px;
-  min-height: 18px;
-}
-
-.couponMsg.ok { color: #14804a; }
-.couponMsg.warn { color: #9a6a00; }
-.couponMsg.err { color: #b91c1c; }
-
 /*Cart Lines*/
 .cartRow {
   display: flex;
@@ -252,9 +215,10 @@ input:focus, select:focus, textarea:focus {
   border-radius: 8px;
   padding: 16px;
   margin: 16px 0;
+  margin: 0;
 }
 
-.stepStack .summaryBox { margin: 0; }
+.stepStack { margin: 0; }
 
 .summaryRow {
   display: flex;
@@ -266,13 +230,6 @@ input:focus, select:focus, textarea:focus {
 
 .summaryRow:last-child { margin-bottom: 0; }
 
-.grandTotal {
-  font-size: 18px;
-  font-weight: 800;
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
-  margin-top: 10px;
-}
 
 /*Notice*/
 .noticeStep { text-align: center; }
@@ -298,6 +255,52 @@ input:focus, select:focus, textarea:focus {
   justify-content: center;
   gap: 10px;
 }
+
+/*Forms*/
+input[type=text], input[type=tel], select, textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--green);
+}
+
+.formGroup > label {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.couponRow {
+  display: flex;
+  gap: 8px;
+}
+
+.couponMsg {
+  font-size: 13px;
+  margin-top: 8px;
+  min-height: 18px;
+}
+
+.couponMsg.ok { color: #14804a; }
+.couponMsg.warn { color: #9a6a00; }
+.couponMsg.err { color: #b91c1c; }
+
+.grandTotal {
+  font-size: 18px;
+  font-weight: 800;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
 
 /*Payment + Courier*/
 .radioGrid {
