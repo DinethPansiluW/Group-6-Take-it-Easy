@@ -95,7 +95,6 @@ function showStep(id) {
   window.scrollTo(0, 0);
 }
 
-// ---------- START ----------
 // Buy Now Option - Session storage
 if (new URLSearchParams(location.search).get("buynow")) {
   try {

@@ -1,0 +1,152 @@
+<!doctype html>
+<!--
+  orders.html = the ORDERS page of the Take it Easy.lk admin (stand-alone).
+  It is made of exactly 3 linked files (keep them in the same folder, next to resource/svg):
+    orders.html  = this file: the layout (login, left menu, search + filters, orders table, slide-in panel)
+    orders.css   = colours (the :root block at the top has ALL the colour variables) + layout
+    orders.js    = talks to Google Sheet and fills the page
+  It also loads ../js/config.js (the shared Google Sheet Web App link).
+-->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Take it Easy.lk — Orders</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- LINK 1 of 3: the colours + layout -->
+  <link rel="stylesheet" href="orders.css">
+</head>
+
+<body>
+
+  <!-- soft coloured glow in the background (decoration only) -->
+  <div class="background-glow"></div>
+
+
+  <!-- ============================ LOGIN ============================ -->
+  <section id="login">
+    <form class="glass login-card" id="loginForm" autocomplete="off">
+      <div class="logo">
+        <div class="logo-icon"><img class="icon" src="resource/svg/box.svg" alt=""></div>
+        <div><b>Take it Easy.lk</b><small>Order Manager</small></div>
+      </div>
+      <h1>Welcome back</h1>
+      <p class="card-note">Sign in with your admin password to manage your orders.</p>
+      <div class="field">
+        <label for="passwordInput">Admin password</label>
+        <input class="input-box" id="passwordInput" type="password" placeholder="••••••••" autofocus>
+      </div>
+      <div class="login-error" id="loginError"></div>
+      <button class="btn primary login-button" id="loginButton" type="submit">Sign in</button>
+      <a class="back-home-link" href="../index.html">← Back to shop</a>
+    </form>
+  </section>
+
+
+  <!-- ============================ APP ============================ -->
+  <div id="app" class="hidden">
+
+    <!-- LEFT MENU -->
+    <aside>
+      <div class="logo">
+        <div class="logo-icon"><img class="icon" src="resource/svg/box.svg" alt=""></div>
+        <div><b>Take it Easy</b><small>Order Manager</small></div>
+      </div>
+
+      <nav id="nav">
+        <button class="menu-button active" data-tab="orders">
+          <img class="icon" src="resource/svg/box.svg" alt=""><span class="name-text">Orders</span>
+          <span class="badge hidden" id="ordersBadge" title="Orders to be processed">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="connection-box"><span class="dot" id="connectionDot"></span><span id="connectionText">Connecting…</span></div>
+        <button class="icon-btn" id="logoutButton" title="Sign out"><img class="icon" src="resource/svg/out.svg" alt=""></button>
+      </div>
+    </aside>
+
+
+    <!-- MAIN AREA -->
+    <main>
+
+      <!-- top bar -->
+      <div class="topbar">
+        <h2 id="pageTitle">Orders</h2>
+        <div class="spacer"></div>
+        <label class="switch" title="Re-check your Google Sheet every 30 seconds">
+          <input type="checkbox" id="autoRefreshSwitch"><i></i>Auto-refresh
+        </label>
+        <button class="btn" id="refreshButton" type="button"><img class="icon" src="resource/svg/refresh.svg" alt=""> Refresh</button>
+      </div>
+
+
+      <!-- ================= ORDERS PAGE ================= -->
+      <section class="page" id="page-orders">
+
+        <!-- search + filters -->
+        <div class="toolbar">
+          <div class="search">
+            <img class="icon" src="resource/svg/search.svg" alt="">
+            <input class="input-box" id="orderSearchInput" placeholder="Search order ID, name, phone, address, tracking…">
+          </div>
+          <select class="input-box" data-of="oPay">
+            <option value="All">All payments</option>
+            <option value="COD">COD</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Koko">Koko</option>
+          </select>
+          <select class="input-box" data-of="oCourier" id="orderCourierSelect">
+            <option value="All">All couriers</option>
+          </select>
+          <select class="input-box" data-of="oSort">
+            <option value="new">Newest first</option>
+            <option value="old">Oldest first</option>
+            <option value="high">Highest total</option>
+          </select>
+        </div>
+
+        <!-- orders table:  -->
+        <section class="glass table_container">
+          <div class="table-wrapper">
+            <table class="order-table">
+              <thead>
+                <tr><th>Order ID</th><th>Customer</th><th>Date</th><th>District</th><th>Items</th><th>Courier</th><th>Payment</th><th>Total</th></tr>
+              </thead>
+              <tbody id="orderList"></tbody>
+            </table>
+          </div>
+        </section>
+        <div class="glass empty hidden" id="ordersEmptyMessage">
+          <img class="icon" src="resource/svg/box.svg" alt="">
+          <div>
+            <b id="ordersEmptyTitle">No orders yet</b>
+          </div>
+          <div id="ordersEmptyText">
+            New orders from your shop will appear here.
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+
+  <!-- dark overlay + the slide-in panel (order details open here) -->
+  <div class="dark-overlay" id="darkOverlay"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+  <!-- pop-up messages appear here -->
+  <div id="toasts"></div>
+
+  <!-- ../js/config.js = the ONE shared config (Google Sheet Web App link) -->
+  <script src="../js/config.js"></script>
+  <!-- LINK 2 of 3: orders.js = talks to Google Sheet and fills the page above -->
+  <script src="orders.js"></script>
+</body>
+
+</html>
