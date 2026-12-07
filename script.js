@@ -1,14 +1,8 @@
-// =====================================================================
-//  script.js - Take it Easy shop page (items, product detail, cart button)
-//  Order: 1 (removed) > 2 State > 3 Helpers > 4 Route (#admin) > 5 Load items
-//         6 Categories > 7 Product cards > 8 Search > 9 Product detail
-//         10 Cart > 11 Track order > 12 Footer > 13 Hero > 14 Start
-//  Cart + checkout is a separate page: html/checkout.html (js/checkout.js). Admin is in admin/ (admin/admin.html).
-// =====================================================================
 
-// ---------------------------------------------------------------------
-//  2. STATE
-// ---------------------------------------------------------------------
+
+
+//  STATE
+
 const CART_KEY = "tie_cart";          // same key js/checkout.js reads
 const BUY_NOW_KEY = "tie_buynow";     // the "Buy now" item is passed to the checkout page with this key
 let items = [];                       // items shown in the shop (loaded from the Google Sheet)
@@ -266,9 +260,9 @@ function clearSearch() {
   input.focus();
 }
 
-// ---------------------------------------------------------------------
-//  9. PRODUCT DETAIL  (photos, variants, qty, Add to cart / Buy now)
-// ---------------------------------------------------------------------
+
+//   PRODUCT DETAIL  (photos, variants, qty, Add to cart / Buy now)
+
 function openProductDetail(id) {
   const item = items.find(i => String(i.ID) === String(id));
   if (!item) return;
@@ -386,9 +380,9 @@ function buyNowDetail() {
   window.location.href = "html/checkout.html?buynow=1";
 }
 
-// ---------------------------------------------------------------------
-//  10. CART  (stored in localStorage, shown on html/checkout.html)
-// ---------------------------------------------------------------------
+
+//   CART  (cart stored in localStorage)
+
 function loadCart() {
   try { const c = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); return Array.isArray(c) ? c : []; }
   catch (e) { return []; }
@@ -412,9 +406,9 @@ function openCart() {
 window.addEventListener("storage", e => { if (e.key === CART_KEY) { cart = loadCart(); updateBadges(); } });
 window.addEventListener("pageshow", () => { cart = loadCart(); updateBadges(); });
 
-// ---------------------------------------------------------------------
-//  11. TRACK ORDER  (sends the order id to our WhatsApp)
-// ---------------------------------------------------------------------
+
+//   TRACK ORDER  (sends the order id to our WhatsApp)
+
 const SHOP_WHATSAPP = "94771037673";
 
 function openTrackModal() { $("trackModal").classList.remove("hidden"); $("trackOrderIdInput").focus(); }
@@ -433,9 +427,9 @@ document.addEventListener("keydown", e => {
   closeModal("trackModal");
 });
 
-// ---------------------------------------------------------------------
-//  12. FOOTER EMAIL
-// ---------------------------------------------------------------------
+
+//   FOOTER EMAIL
+
 function sendFooterEmail() {
   const from = $("footerEmailFrom").value.trim(), msg = $("footerEmailMsg").value.trim();
   const status = $("footerEmailStatus"), to = "support@takeiteasy.lk";
@@ -447,9 +441,9 @@ function sendFooterEmail() {
   window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-// ---------------------------------------------------------------------
-//  13. HERO  (rotating text on the home banner)
-// ---------------------------------------------------------------------
+
+//rotating text on the home banner
+
 const HERO_SLIDES = [
   ["Big tech.", "Bigger savings.", "Phones, laptops, storage and accessories delivered islandwide. Apply a voucher at checkout for a discount or cheaper delivery."],
   ["Free delivery,", "islandwide.", "Selected vouchers give free or reduced delivery. Pick the courier that suits your area."],
@@ -487,11 +481,11 @@ function setNavHeight() {
 }
 window.addEventListener("resize", setNavHeight);
 
-// ---------------------------------------------------------------------
-//  14. START
-// ---------------------------------------------------------------------
+
+ // #admin -> admin page
+
 window.addEventListener("DOMContentLoaded", () => {
-  checkRoute();                           // #admin -> admin page
+  checkRoute();                           
   updateBadges();
   loadItems();
 
