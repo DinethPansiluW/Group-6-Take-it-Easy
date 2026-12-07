@@ -1,15 +1,4 @@
-// =====================================================================
-//  api.js  —  Google Apps Script (Sheet) API  ·  store (app.js) + admin (admin.js) දෙකටම පොදු
-//  ---------------------------------------------------------------------
-//  URL එක දාන්නේ config.js එකේ (window.TIE_API_URL). මේ file එක config.js එකට පස්සේ load කරන්න.
-//
-//    TIE_API.url          config.js එකේ URL එක
-//    TIE_API.endpoint()   පාවිච්චි කරන URL එක (config.js හිස් නම් admin එකේ save කරපු URL එක)
-//    TIE_API.get(action)  -> දත්ත ගන්න        (උදා: TIE_API.get("getAll"))
-//    TIE_API.post(body)   -> දත්ත යවන්න/save   (උදා: TIE_API.post({ action:"addOrder", order }))
-//  POST වලට Content-Type "text/plain" දාන්නේ browser එකේ CORS "preflight" check එක මඟහරින්න
-//  (Apps Script වලට preflight වලට උත්තර දෙන්න බැහැ).
-// =====================================================================
+
 (function () {
   const cfg = String(window.TIE_API_URL || "").trim();
 
