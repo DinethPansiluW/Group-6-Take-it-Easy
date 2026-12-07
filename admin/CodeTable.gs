@@ -3,29 +3,25 @@
    ---------------------------------------------------------------------
    Handles: Items (+ Google Drive folder per item, categories) · Config ·
             Couriers · Areas · Coupons · Orders (status / tracking / extra cost / delete)
+            + the PUBLIC shop API: getAll (GET) · checkCoupon · addOrder (POST, no password)
 
    SETUP (one time)
    1) Open your Google Sheet -> Extensions -> Apps Script.
    2) Delete everything in Code.gs, paste this whole file, Save.
-   3) Project Settings (gear icon) -> Script properties -> add:
-        ADMIN_PASS        = your admin password
-      (No folder id needed: the script finds or creates the Drive folder
-       "HTML web project" in My Drive by itself.)
-   4) Select the function  setup  and press Run (allow permissions).
-      It creates the tabs: Items · Config · Couriers · Areas · Coupons · Orders
-   5) OPTIONAL – already have items?  Run  syncItemFolders  once.
-      It creates the Drive folder for every existing item.
-   5b) COURIERS (admin > Couriers has 2 tabs, each one Google Sheet tab):
-       Couriers  : Name | TrackingURL | Status | AdditionalCostKg | COD_Fee
-       Areas     : AreaName | Prices | InShop      (Prices = {"SL Post":200,"Daraz Express":300,...} = 1st-kg price per
-                   courier; 0 or missing = that courier does not deliver there; rows keep the order they have in the Sheet)
+   3) Select the function  setup  and press Run (allow permissions). It does everything for you:
+        - creates the tabs Items · Config · Couriers · Areas · Coupons · Orders (row 1 = column names from TABLES_ below)
+        - sets the admin password to  123  (Script property ADMIN_PASS; change DEFAULT_ADMIN_PASS below or the property to use another one)
+        - fills EMPTY tabs with a few demo rows (5 items, 5 areas, 5 couriers, 5 coupons, 5 config rows, 5 orders)
+      Run it again any time: tabs that already have data are left alone.
+      (No folder id needed: the script finds or creates the Drive folder "HTML web project" in My Drive by itself.)
+   4) Couriers : Name | TrackingURL | Status | AdditionalCostKg | COD_Fee
+       Areas    : AreaName | Prices | InShop      (Prices = {"SL Post":200,...} = 1st-kg price per courier; 0 or missing = no delivery)
        Delivery cost = area price of the courier (1st kg) + (kg above 1, rounded UP) x AdditionalCostKg + COD_Fee (Cash on Delivery only).
-       First run: Areas is filled with the default areas (only once, only if the tab is empty).
-       Old columns Position / Success1Day / Success3Day / Success1Week (Couriers) and Pos (Areas), and the old Districts tab,
-       are no longer used - you may delete them from the Sheet.
+   5) Remove all the demo data?  Run  clearAllData  (DELETES all rows in all 6 tabs, headers stay).
+      Fresh demo data again?  Run  resetAndSeedDemoData  (clears everything, then adds the demo rows).
    6) Deploy -> New deployment -> Web app
         Execute as: Me      Who has access: Anyone
-      Paste the /exec link into js/config.js (TIE_API_URL).
+      Paste the /exec link into config.js (API_URL).
    7) After changing this file: Deploy -> Manage deployments -> Edit ->
       Version: New version -> Deploy (the link stays the same).
 
@@ -44,13 +40,15 @@ const MAIN_FOLDER_NAME = "HTML web project";   // main Drive folder (found or cr
 const MAIN_FOLDER_ID_FALLBACK = "";   // optional: paste a folder ID here to use a different folder instead
 const ID_PREFIX = "ITM-";
 const ID_START  = 200;                // first generated number is 201
+const DEFAULT_ADMIN_PASS = "123";     // admin password used by setup() and as a fallback when the ADMIN_PASS script property is empty
 
-/* ---------- table definitions (columns are ADDED if missing, never removed) ---------- */
+/* ---------- table definitions (the tabs + these column names must already exist in the Sheet) ---------- */
 const TABLES_ = {
   items: {
     sheet: "Items",
     cols: ["ID", "Name", "Category", "Price", "Cost", "Weight_g", "Stock", "Description", "ImageURL", "Images", "SubVariants", "FolderID", "FolderURL"],
-    numeric: ["Price", "Cost", "Weight_g", "Stock"]
+    numeric: ["Price", "Cost", "Weight_g", "Stock"],
+    optional: ["FolderID", "FolderURL"]          // the item still saves when these two columns are missing
   },
   config:   { sheet: "Config",   cols: ["Key", "Value"], numeric: [] },
   couriers: { sheet: "Couriers", key: "Name", cols: ["Name", "TrackingURL", "Status", "AdditionalCostKg", "COD_Fee"],
@@ -61,62 +59,56 @@ const TABLES_ = {
   orders:   { sheet: "Orders",   cols: ["OrderID", "Date", "CustomerName", "Phone", "WhatsApp", "Address", "District", "PaymentMethod", "ItemsJSON", "CourierName", "CourierFee",
                                         "CouponCode", "Discount", "KokoSurcharge", "KokoFee", "Total", "AdditionalCost", "TrackingNumber", "Status"], numeric: [] }
 };
-const ORDER_STATUSES_ = ["", "Placed", "Order Accept", "Ready", "Hand over to courier", "Delivered", "Delivery Failed", "Declined"];
+const ORDER_STATUSES_ = ["To be processed", "Order Accept", "Ready", "Hand over to courier", "Delivered", "Delivery Failed", "Declined"];
 const WRITABLE_ = ["config", "couriers", "areas", "coupons"];   // generic saveTable (items use saveItem / deleteItem)
 
-/* ---------- run ONCE from the editor ---------- */
+/* ---------- run ONCE from the editor: creates the tabs, sets the password, adds a few demo rows ---------- */
+const SEED_ = { items: 5, orders: 5, areas: 5, coupons: 5 };       // demo rows per tab (couriers 5, config 5)
+
 function setup() {
+  PropertiesService.getScriptProperties().setProperty("ADMIN_PASS", DEFAULT_ADMIN_PASS);
   ensureSheets_();
-  const f = mainFolder_();                       // throws a clear message if the folder id is missing/wrong
-  SpreadsheetApp.getActive().toast("Tabs ready · main folder: " + f.getName(), "Setup done", 8);
+  const n = seedAll_();
+  SpreadsheetApp.getActive().toast("Tabs ready · " + n + " demo rows added · admin password = " + DEFAULT_ADMIN_PASS, "Setup done", 10);
 }
 
-/* Creates the Drive folder for every item that has none (and copies its Drive photos in). */
-function syncItemFolders() {
-  const lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try {
+/* DELETES every data row of all 6 tabs (header rows stay, tabs stay). Run it from the editor to remove all the demo data. */
+function clearAllData() {
+  withLock_(function () {
+    const n = clearRows_();
+    SpreadsheetApp.getActive().toast(n + " row(s) deleted from all tabs", "Data cleared", 8);
+  });
+}
+// clearRows_(): empties the data rows of every tab, returns how many rows were removed.
+function clearRows_() {
+  let n = 0;
+  Object.keys(TABLES_).forEach(function (k) {
+    const sh = SpreadsheetApp.getActive().getSheetByName(TABLES_[k].sheet);
+    if (sh && sh.getLastRow() > 1) { n += sh.getLastRow() - 1; sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent(); }
+  });
+  return n;
+}
+
+/* DELETES every data row of all 6 tabs and adds fresh demo data. */
+function resetAndSeedDemoData() {
+  withLock_(function () {
     ensureSheets_();
-    const rows = readTable_("items"); let made = 0;
-    rows.forEach(function (it) {
-      if (!it.ID) return;
-      const hadFolder = !!it.FolderID;
-      const folder = itemFolder_(it.ID, it.Name, it.FolderID);
-      const saved = prepareItem_(it, folder, !hadFolder);
-      upsertRow_("items", saved);
-      if (!hadFolder) made++;
-    });
-    SpreadsheetApp.getActive().toast(made + " folder(s) created", "Folders synced", 6);
-  } finally { lock.releaseLock(); }
+    clearRows_();
+    const n = seedAll_();
+    SpreadsheetApp.getActive().toast(n + " demo rows added", "Reset done", 8);
+  });
 }
 
-/* ---------- default delivery areas (filled ONCE on the first run, only when the Areas tab is empty) ---------- */
-const DEFAULT_AREAS_ = ["Colombo 1 - 15", "Colombo Other", "Gampaha District", "Kalutara District", "North & East Province", "Other"];
-
-/* Runs once: when the Areas tab is empty it gets the default areas.
-   A script property remembers it happened, so rows you delete later never come back. */
-function seedGeography_() {
-  const props = PropertiesService.getScriptProperties();
-  if (props.getProperty("GEO_SEEDED") === "1") return;
-  const ash = SpreadsheetApp.getActive().getSheetByName(TABLES_.areas.sheet);
-  if (!ash) return;
-  const ta = TABLES_.areas, ah = ensureHeaders_(ash, ta);
-  if (ash.getLastRow() <= 1) writeRows_(ash, ta, ah, 2, DEFAULT_AREAS_.map(function (n) { return { AreaName: n, Prices: "{}", InShop: "Yes" }; }));
-  props.setProperty("GEO_SEEDED", "1");
-}
-
-// ensureSheets_(): makes sure every tab (Items, Config, Couriers, Areas, Coupons, Orders) exists with its header row.
+// ensureSheets_(): every tab (Items, Config, Couriers, Areas, Coupons, Orders) exists and has its header row.
 function ensureSheets_() {
   const ss = SpreadsheetApp.getActive();
   Object.keys(TABLES_).forEach(function (k) {
     const t = TABLES_[k];
-    let sh = ss.getSheetByName(t.sheet);
-    if (!sh) sh = ss.insertSheet(t.sheet);
+    const sh = ss.getSheetByName(t.sheet) || ss.insertSheet(t.sheet);
     ensureHeaders_(sh, t);
   });
-  seedGeography_();
 }
-
-/* writes headers on an empty tab; on a tab that already has data only APPENDS missing columns */
+// ensureHeaders_(): writes the header row on an empty tab; on a tab with data it only APPENDS missing columns.
 function ensureHeaders_(sh, t) {
   if (sh.getLastRow() === 0 || sh.getLastColumn() === 0) {
     sh.getRange(1, 1, 1, t.cols.length).setValues([t.cols]).setFontWeight("bold").setBackground("#e2e8f0");
@@ -130,21 +122,196 @@ function ensureHeaders_(sh, t) {
   return head;
 }
 
+/* ---------- demo data (same fixed numbers every time, so a re-run gives the same shop) ---------- */
+function rng_(seed) {                                         // small seeded random generator (mulberry32)
+  let a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// seedAll_(): fills every tab that has no data rows yet. Returns how many rows were added.
+function seedAll_() {
+  const rnd = rng_(20261205);
+  const pick = function (a) { return a[Math.floor(rnd() * a.length)]; };
+  const between = function (lo, hi) { return lo + Math.floor(rnd() * (hi - lo + 1)); };
+  const empty = function (k) { return sheetOf_(TABLES_[k]).getLastRow() < 2; };
+  const put = function (k, rows) {
+    const t = TABLES_[k], sh = sheetOf_(t), head = headers_(sh);
+    writeRows_(sh, t, head, 2, rows); return rows.length;
+  };
+  let added = 0;
+
+  // ----- Config -----
+  const CATS = ["Electronics", "Home & Kitchen", "Fashion", "Beauty & Health", "Toys & Games", "Sports & Outdoor", "Office & Stationery", "Car & Bike"];
+  if (empty("config")) added += put("config", [
+    { Key: "CATEGORIES", Value: JSON.stringify(CATS) },
+    { Key: "KOKO_SURCHARGE_PERCENT", Value: 14 },
+    { Key: "KOKO_FEE_PERCENT", Value: 12 },
+    { Key: "WHATSAPP_NUMBER", Value: "94771037673" },
+    { Key: "SHOP_NAME", Value: "Take it Easy.lk" }
+  ]);
+
+  // ----- Couriers -----
+  const COURIERS = [
+    { Name: "SL Post",       TrackingURL: "https://www.slpost.gov.lk/", Status: "Active", AdditionalCostKg: 100, COD_Fee: 0,  base: 0 },
+    { Name: "Domex",         TrackingURL: "https://domex.lk/",          Status: "Active", AdditionalCostKg: 80,  COD_Fee: 50, base: 40 },
+    { Name: "Pronto",        TrackingURL: "https://www.pronto.lk/",     Status: "Active", AdditionalCostKg: 90,  COD_Fee: 60, base: 70 },
+    { Name: "Daraz Express", TrackingURL: "https://www.daraz.lk/",      Status: "Active", AdditionalCostKg: 100, COD_Fee: 40, base: 100 },
+    { Name: "Koombiyo",      TrackingURL: "https://www.koombiyodelivery.lk/", Status: "Active", AdditionalCostKg: 90, COD_Fee: 50, base: 60 }
+  ];
+  if (empty("couriers")) added += put("couriers", COURIERS);
+
+  // ----- Areas (Prices = 1st-kg price per courier, 0 = that courier does not deliver there) -----
+  const AREAS = [["Colombo 1 - 15", 0], ["Colombo Other", 20], ["Gampaha District", 30], ["Kalutara District", 40], ["Kandy", 60], ["Galle", 70], ["Matara", 80],
+    ["Kurunegala", 60], ["Anuradhapura", 90], ["Jaffna", 130], ["Batticaloa", 120], ["Trincomalee", 120], ["Badulla", 100], ["Nuwara Eliya", 90], ["Ratnapura", 70],
+    ["Kegalle", 60], ["Matale", 60], ["Hambantota", 90], ["Puttalam", 70], ["Polonnaruwa", 90], ["Ampara", 120], ["Monaragala", 110], ["Kilinochchi", 140], ["Mannar", 140], ["Vavuniya", 130]];
+  const areaRows = AREAS.slice(0, SEED_.areas).map(function (a) {
+    const prices = {};
+    COURIERS.forEach(function (c, i) { prices[c.Name] = (i === 3 && a[1] >= 120 && false) ? 0 : 200 + a[1] + c.base + between(0, 4) * 10; });   // Daraz Express skips the far areas
+    return { AreaName: a[0], Prices: JSON.stringify(prices), InShop: "Yes", _p: prices };
+  });
+  if (empty("areas")) added += put("areas", areaRows);
+
+  // ----- Items -----
+  const NAMES = {
+    "Electronics": ["Wireless Earbuds", "Bluetooth Speaker", "Power Bank", "USB-C Cable", "Smart Watch", "Phone Stand", "LED Desk Lamp", "Webcam", "Gaming Mouse", "Mechanical Keyboard"],
+    "Home & Kitchen": ["Non-stick Pan", "Electric Kettle", "Rice Cooker", "Storage Box Set", "Knife Set", "Water Bottle", "Lunch Box", "Wall Clock", "Cushion Cover", "Bath Towel Set"],
+    "Fashion": ["Cotton T-Shirt", "Denim Jeans", "Canvas Sneakers", "Leather Wallet", "Sunglasses", "Backpack", "Baseball Cap", "Wrist Watch", "Hand Bag", "Hoodie"],
+    "Beauty & Health": ["Face Wash", "Moisturizer", "Hair Dryer", "Massage Gun", "Vitamin C Serum", "Sunscreen SPF50", "Electric Trimmer", "Yoga Mat", "Hand Cream", "Lip Balm Set"],
+    "Toys & Games": ["Building Blocks", "Remote Car", "Puzzle 1000pc", "Board Game", "Soft Toy Bear", "Art Kit", "Water Gun", "Card Game", "Play Dough Set", "Kids Drone"],
+    "Sports & Outdoor": ["Football", "Cricket Bat", "Badminton Racket Set", "Skipping Rope", "Dumbbell Pair", "Camping Torch", "Gym Gloves", "Cycling Helmet", "Resistance Bands", "Sports Bottle"],
+    "Office & Stationery": ["Notebook A5", "Gel Pen Pack", "Desk Organizer", "Stapler", "Sticky Notes", "Laptop Sleeve", "Highlighter Set", "File Folder", "Whiteboard", "Calculator"],
+    "Car & Bike": ["Phone Holder", "Seat Cover", "Car Vacuum Cleaner", "Tyre Inflator", "Bike Light", "Helmet Lock", "Dash Cam", "Car Perfume", "Microfibre Cloth", "Jump Starter"]
+  };
+  const TAGS = ["Pro", "Mini", "Plus", "Lite", "Max", "Classic", "Smart", "Ultra", "Eco", "Premium"];
+  const VAR_SETS = [["Black", "White", "Blue"], ["Red", "Green"], ["Small", "Medium", "Large"], ["Standard", "Deluxe"], ["Silver", "Gold", "Rose"]];
+  const items = [];
+  for (let i = 0; i < SEED_.items; i++) {
+    const cat = CATS[i % CATS.length], id = ID_PREFIX + (ID_START + 1 + i);
+    const name = pick(TAGS) + " " + NAMES[cat][Math.floor(i / CATS.length) % NAMES[cat].length] + " " + (100 + i);
+    const price = between(5, 500) * 50, cost = Math.round(price * (0.55 + rnd() * 0.25) / 10) * 10, weight = between(1, 25) * 100;
+    const img = "https://picsum.photos/seed/" + id + "/600/600";
+    let stock = between(0, 150), variants = [];
+    if (rnd() < 0.3) {                                               // about 3 in 10 items have variants (price / stock per variant)
+      variants = pick(VAR_SETS).map(function (v, j) {
+        const vp = price + j * between(0, 3) * 50;
+        return { name: v, price: vp, cost: Math.min(cost, vp), weight: weight, qty: between(0, 60), image: "https://picsum.photos/seed/" + id + "-" + (j + 1) + "/600/600" };
+      });
+      stock = variants.reduce(function (s, v) { return s + v.qty; }, 0);
+    }
+    items.push({ ID: id, Name: name, Category: cat, Price: price, Cost: cost, Weight_g: weight, Stock: stock,
+      Description: name + " - good quality " + cat.toLowerCase() + " product. Island-wide delivery from Take it Easy.lk.",
+      ImageURL: img, Images: JSON.stringify([img]), SubVariants: JSON.stringify(variants), FolderID: "", FolderURL: "" });
+  }
+  if (empty("items")) added += put("items", items);
+
+  // ----- Coupons -----
+  const coupons = [];
+  const CP = [["WELCOME10", "percent", 10, 2000, "ALL"], ["SAVE500", "fixed", 500, 5000, "ALL"], ["FREESHIP", "freeship", 0, 6000, "ALL"], ["KOKO15", "percent", 15, 4000, "Koko"],
+    ["COD200", "fixed", 200, 1500, "COD"], ["BANK5", "percent", 5, 1000, "Bank Transfer"], ["NEWYEAR20", "percent", 20, 8000, "ALL"], ["VIP1000", "fixed", 1000, 10000, "ALL"],
+    ["FREEDEL2", "freeship", 0, 3000, "COD"], ["FLASH12", "percent", 12, 3500, "ALL"], ["MEGA300", "fixed", 300, 2500, "ALL"], ["KOKOFREE", "freeship", 0, 5000, "Koko"],
+    ["SPRING8", "percent", 8, 1200, "ALL"], ["THANKS250", "fixed", 250, 2000, "Bank Transfer"], ["XMAS25", "percent", 25, 15000, "ALL"]];
+  CP.slice(0, SEED_.coupons).forEach(function (c, i) {
+    coupons.push({ Code: c[0], Type: c[1], Value: c[2], MinOrder: c[3], Payment: c[4], Start: "2026-01-01T00:00", End: "2027-12-31T23:59", Active: "TRUE" });
+  });
+  if (empty("coupons")) added += put("coupons", coupons);
+
+  // ----- Orders (prices / delivery / voucher / Koko calculated the same way as addOrder_) -----
+  if (empty("orders")) {
+    const FIRST = ["Nimal", "Kamal", "Sunil", "Amal", "Ruwan", "Chamara", "Dilshan", "Kasun", "Nuwan", "Tharindu", "Saman", "Priyantha", "Nadeesha", "Sanduni", "Dilini", "Ishara", "Hansika", "Malsha", "Piumi", "Thilini", "Harsha", "Lahiru", "Gayan", "Isuru", "Chathura"];
+    const LAST = ["Perera", "Fernando", "Silva", "Jayasinghe", "Wickramasinghe", "Bandara", "Dissanayake", "Rathnayake", "Gunawardena", "Herath", "Senanayake", "Karunaratne", "Weerasinghe", "Amarasinghe", "Pathirana"];
+    const STREET = ["Temple Road", "Main Street", "Lake Road", "Station Road", "Church Lane", "School Lane", "High Level Road", "Galle Road", "Kandy Road", "Flower Road"];
+    const STATUS_OLD = ["Delivered", "Delivered", "Delivered", "Delivered", "Delivered", "Delivered", "Delivered", "Delivered", "Delivery Failed", "Declined"];
+    const PAY = ["COD", "COD", "COD", "COD", "COD", "Bank Transfer", "Bank Transfer", "Koko", "Koko", "COD"];
+    const kokoSur = 14, kokoFeePct = 12, now = Date.now(), tz = Session.getScriptTimeZone();
+    const usedIds = {}, orders = [];
+    for (let i = 0; i < SEED_.orders; i++) {
+      const days = rnd() * 365, when = new Date(now - days * 86400000);
+      const pay = pick(PAY), area = pick(areaRows), lines = [];
+      let itemsTotal = 0, weight = 0;
+      for (let n = between(1, 3); n > 0; n--) {
+        const it = pick(items), vs = JSON.parse(it.SubVariants), v = vs.length ? pick(vs) : null, qty = between(1, 3);
+        const price = v ? v.price : it.Price, cost = v ? v.cost : it.Cost, w = v ? v.weight : it.Weight_g;
+        lines.push({ id: it.ID, name: it.Name + (v ? " (" + v.name + ")" : ""), variant: v ? v.name : "", qty: qty, price: price, cost: cost });
+        itemsTotal += price * qty; weight += w * qty;
+      }
+      const ok = COURIERS.filter(function (c) { return area._p[c.Name] > 0; }), courier = pick(ok);
+      const extraKg = weight > 1000 ? Math.ceil((weight - 1000) / 1000) : 0;
+      const courierFee = area._p[courier.Name] + extraKg * courier.AdditionalCostKg + (pay === "COD" ? courier.COD_Fee : 0);
+      let discount = 0, code = "";
+      if (rnd() < 0.2) {
+        const c = pick(coupons.filter(function (x) { return x.Active === "TRUE"; }));
+        if (itemsTotal >= c.MinOrder && (c.Payment === "ALL" || c.Payment === pay)) {
+          discount = c.Type === "percent" ? Math.round(itemsTotal * c.Value / 100) : c.Type === "fixed" ? Math.min(c.Value, itemsTotal) : courierFee;
+          discount = Math.max(0, Math.min(discount, itemsTotal + courierFee)); code = c.Code;
+        }
+      }
+      const subtotal = itemsTotal + courierFee - discount;
+      const surcharge = pay === "Koko" ? Math.round(subtotal * kokoSur / 100) : 0, total = subtotal + surcharge;
+      const kokoFee = pay === "Koko" ? Math.round(total * kokoFeePct / 100) : 0;
+      const status = days > 14 ? pick(STATUS_OLD) : pick(ORDER_STATUSES_);
+      let id; do { id = "TIE-" + between(100000, 999999); } while (usedIds[id]); usedIds[id] = true;
+      const shipped = ["Hand over to courier", "Delivered", "Delivery Failed"].indexOf(status) > -1;
+      const phone = "07" + pick(["1", "2", "4", "5", "6", "7", "8"]) + between(1000000, 9999999);
+      orders.push({ OrderID: id, Date: Utilities.formatDate(when, tz, "yyyy-MM-dd HH:mm"),
+        CustomerName: pick(FIRST) + " " + pick(LAST), Phone: phone, WhatsApp: phone,
+        Address: between(1, 250) + "/" + between(1, 9) + ", " + pick(STREET) + ", " + area.AreaName, District: area.AreaName, PaymentMethod: pay,
+        ItemsJSON: JSON.stringify(lines), CourierName: courier.Name, CourierFee: courierFee, CouponCode: code, Discount: discount,
+        KokoSurcharge: surcharge, KokoFee: kokoFee, Total: total, AdditionalCost: 0,
+        TrackingNumber: shipped ? courier.Name.replace(/\W/g, "").slice(0, 3).toUpperCase() + between(10000000, 99999999) : "", Status: status });
+    }
+    orders.sort(function (a, b) { return a.Date < b.Date ? -1 : 1; });         // oldest first, newest at the bottom (like real orders)
+    added += put("orders", orders);
+  }
+  SpreadsheetApp.flush();
+  return added;
+}
+
+/* ---------- sheet helpers ---------- */
+// sheetOf_(): the tab of a table, or a clear error when the tab is missing.
+function sheetOf_(t) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(t.sheet);
+  if (!sh) throw new Error('Tab "' + t.sheet + '" is missing in the Google Sheet.');
+  return sh;
+}
+// requireCols_(): stops with a clear message when a tab has no column for something we must save
+// (otherwise that value would be dropped silently and the Sheet would look "saved" but be incomplete).
+function requireCols_(head, t) {
+  const miss = t.cols.filter(function (c) { return head.indexOf(c) === -1 && (t.optional || []).indexOf(c) === -1; });
+  if (miss.length) throw new Error('Tab "' + t.sheet + '" is missing the column(s): ' + miss.join(", ") + '. Add them in row 1 of the Sheet, then try again.');
+}
+// headers_(): the column names in row 1 of a tab.
+function headers_(sh) {
+  if (sh.getLastRow() === 0 || sh.getLastColumn() === 0) throw new Error('Tab "' + sh.getName() + '" has no header row.');
+  return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+}
+
 /* ---------- web app entry points ---------- */
-function doGet() { return json_({ ok: true, msg: "Take it Easy.lk admin API is running" }); }
+// doGet(): the PUBLIC shop reads from here (?action=getAll). Costs, drive folders and tracking links are never sent.
+function doGet(e) {
+  try {
+    if (e && e.parameter && e.parameter.action === "getAll") return json_(publicData_());
+    return json_({ ok: true, msg: "Take it Easy.lk API is running" });
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message || err) });
+  }
+}
 
 // doPost(): THE ENTRY POINT. Every request from the admin page arrives here. It checks the password,
-// // then runs the requested action (getAdminAll, saveItem, deleteItem, renameCategory, deleteCategory,
+// // then runs the requested action (checkCoupon + addOrder are public; getAdminAll, saveItem, deleteItem, renameCategory, deleteCategory,
 // // updateOrder, deleteOrder, saveTable) and returns JSON { ok:true, ... } or { ok:false, error }.
 function doPost(e) {
   try {
     const p = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+
+    // public actions used by the shop (no admin password)
+    if (p.action === "checkCoupon") return json_({ ok: true, coupon: couponForShop_(findCoupon_(p.code)) });
+    if (p.action === "addOrder")    return withLock_(function () { return addOrder_(p.order || {}); });
+
     checkPassword_(p.password);
 
     if (p.action === "adminLogin") return json_({ ok: true });
 
     if (p.action === "getAdminAll") {
-      ensureSheets_();
       return json_({ ok: true, items: readTable_("items"), config: readTable_("config"), couriers: readTable_("couriers"),
                      areas: readTable_("areas"), coupons: readTable_("coupons"), orders: readTable_("orders") });
     }
@@ -175,14 +342,134 @@ function withLock_(fn) {
 // json_(): wraps a result as the JSON reply sent back to the admin page.
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 
-/* ---------- password (kept in Script properties, 5 wrong tries = 15 min pause) ---------- */
+/* ---------- PUBLIC (shop) : what the shop may read, vouchers, new orders ---------- */
+const PUBLIC_CONFIG_ = ["KOKO_SURCHARGE_PERCENT", "WHATSAPP_NUMBER"];   // only these Config rows go to the shop
+const PAY_METHODS_ = ["COD", "Bank Transfer", "Koko"];
+const isOn_ = function (v) { return !(v === false || v === 0 || ["false", "0", "no", "inactive"].indexOf(String(v).toLowerCase()) > -1); };
+const cfgNum_ = function (key, fb) {
+  const r = readTable_("config").filter(function (x) { return x.Key === key; })[0];
+  return r && r.Value !== "" && !isNaN(Number(r.Value)) ? Number(r.Value) : fb;
+};
+function variantsOf_(it) {
+  try { const v = typeof it.SubVariants === "string" ? JSON.parse(it.SubVariants || "[]") : it.SubVariants; return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+
+// publicData_(): items + delivery areas / couriers / prices + shop settings, in the shape the shop (script.js, checkout.js) reads.
+function publicData_() {
+  const items = readTable_("items").map(function (it) {
+    const o = Object.assign({}, it);
+    delete o.Cost; delete o.FolderID; delete o.FolderURL;
+    o.SubVariants = JSON.stringify(variantsOf_(it).map(function (v) { const c = Object.assign({}, v); delete c.cost; return c; }));
+    return o;
+  });
+  const couriers = readTable_("couriers").filter(function (c) { return isOn_(c.Status); });
+  const areas = readTable_("areas").filter(function (a) { return String(a.InShop).toLowerCase() !== "no"; });
+  const courierPrices = [];
+  areas.forEach(function (a) {
+    let prices = {}; try { prices = JSON.parse(a.Prices || "{}"); } catch (e) {}
+    couriers.forEach(function (c) {
+      const p = Number(prices[c.Name]) || 0;
+      if (p > 0) courierPrices.push({ AreaName: a.AreaName, CourierName: c.Name, Price1Kg: p });
+    });
+  });
+  return {
+    ok: true, items: items,
+    areas: areas.map(function (a, i) { return { Name: a.AreaName, Position: i + 1, Active: true }; }),
+    couriers: couriers.map(function (c) { return { Name: c.Name, AdditionalCostKg: c.AdditionalCostKg, COD_Fee: c.COD_Fee }; }),
+    courierPrices: courierPrices,
+    config: readTable_("config").filter(function (r) { return PUBLIC_CONFIG_.indexOf(r.Key) > -1; })
+  };
+}
+
+// findCoupon_(): the voucher row if it exists, is switched on and is inside its dates; otherwise an error.
+function findCoupon_(code) {
+  code = String(code || "").trim().toUpperCase();
+  const bad = new Error("Invalid or expired voucher code.");
+  if (!code) throw bad;
+  const c = readTable_("coupons").filter(function (r) { return String(r.Code).trim().toUpperCase() === code; })[0];
+  if (!c || !isOn_(c.Active)) throw bad;
+  const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm");
+  if ((c.Start && String(c.Start) > now) || (c.End && String(c.End) < now)) throw bad;
+  return c;
+}
+// couponForShop_(): Sheet voucher -> the shape the shop uses (Type names + AppliesTo).
+function couponForShop_(c) {
+  const type = { percent: "percentage", fixed: "fixed", freeship: "free_delivery" }[c.Type] || "percentage";
+  return { Code: String(c.Code).toUpperCase(), Type: type, Value: Number(c.Value) || 0, MinOrder: Number(c.MinOrder) || 0,
+           AppliesTo: !c.Payment || c.Payment === "ALL" ? "All" : c.Payment, Status: "Active" };
+}
+
+// addOrder_(): saves a customer order. Prices, delivery fee, voucher and Koko charge are ALL calculated again here
+// (the browser's numbers are ignored), then the order is added to the Orders tab and returned with its Order ID.
+function addOrder_(o) {
+  const name = String(o.CustomerName || "").trim().slice(0, 120), phone = String(o.Phone || "").trim().slice(0, 30);
+  const address = String(o.Address || "").trim().slice(0, 300), district = String(o.District || "").trim();
+  const pay = String(o.PaymentMethod || "");
+  if (!name || !phone || !address || !district) throw new Error("Please fill in all your details.");
+  if (PAY_METHODS_.indexOf(pay) === -1) throw new Error("Unknown payment method.");
+
+  // items: look every line up in the Items tab (real price, weight, cost, stock)
+  let asked = []; try { asked = JSON.parse(o.ItemsJSON || "[]"); } catch (e) {}
+  if (!Array.isArray(asked) || !asked.length) throw new Error("Your cart is empty.");
+  const all = readTable_("items"); let itemsTotal = 0, weight = 0; const lines = [];
+  asked.forEach(function (l) {
+    const it = all.filter(function (x) { return String(x.ID) === String(l.id); })[0];
+    const qty = Math.floor(Number(l.qty) || 0);
+    if (!it || qty < 1) throw new Error("An item in your cart is no longer available.");
+    const vs = variantsOf_(it); let price = Number(it.Price) || 0, cost = Number(it.Cost) || 0, w = Number(it.Weight_g) || 350, stock = Number(it.Stock) || 0, label = it.Name;
+    if (vs.length) {
+      const v = vs.filter(function (x) { return String(x.name) === String(l.variant); })[0];
+      if (!v) throw new Error(it.Name + " is no longer available in that variant.");
+      price = Number(v.price) || 0; cost = Number(v.cost || it.Cost) || 0; w = Number(v.weight || it.Weight_g) || 350; stock = Number(v.qty) || 0; label += " (" + v.name + ")";
+    }
+    if (stock < qty) throw new Error(stock > 0 ? "Only " + stock + " of " + label + " available." : label + " is out of stock.");
+    itemsTotal += price * qty; weight += w * qty;
+    lines.push({ id: it.ID, name: label, variant: vs.length ? String(l.variant) : "", qty: qty, price: price, cost: cost });
+  });
+
+  // delivery fee: area price of the courier (1st kg) + extra kg + COD fee
+  const area = readTable_("areas").filter(function (a) { return a.AreaName === district && String(a.InShop).toLowerCase() !== "no"; })[0];
+  const courier = readTable_("couriers").filter(function (c) { return String(c.Name).toLowerCase() === String(o.CourierName || "").toLowerCase() && isOn_(c.Status); })[0];
+  if (!area || !courier) throw new Error("Please choose a delivery area and courier.");
+  let prices = {}; try { prices = JSON.parse(area.Prices || "{}"); } catch (e) {}
+  const base = Number(prices[courier.Name]) || 0;
+  if (base <= 0) throw new Error(courier.Name + " does not deliver to " + district + ".");
+  const extraKg = weight > 1000 ? Math.ceil((weight - 1000) / 1000) : 0;
+  const courierFee = base + extraKg * (Number(courier.AdditionalCostKg) || 100) + (pay === "COD" ? Number(courier.COD_Fee) || 0 : 0);
+
+  // voucher
+  let discount = 0, code = "";
+  if (String(o.CouponCode || "").trim()) {
+    const c = couponForShop_(findCoupon_(o.CouponCode));
+    if (itemsTotal < c.MinOrder) throw new Error("Minimum order of LKR " + c.MinOrder + " is needed for this voucher.");
+    if (c.AppliesTo !== "All" && c.AppliesTo !== pay) throw new Error("This voucher is valid only with " + c.AppliesTo + ".");
+    discount = c.Type === "percentage" ? Math.round(itemsTotal * c.Value / 100) : c.Type === "fixed" ? Math.min(c.Value, itemsTotal) : courierFee;
+    discount = Math.max(0, Math.min(discount, itemsTotal + courierFee)); code = c.Code;
+  }
+
+  // Koko service charge
+  const subtotal = itemsTotal + courierFee - discount;
+  const surcharge = pay === "Koko" ? Math.round(subtotal * cfgNum_("KOKO_SURCHARGE_PERCENT", 14) / 100) : 0;
+  const total = subtotal + surcharge;
+  const kokoFee = pay === "Koko" ? Math.round(total * cfgNum_("KOKO_FEE_PERCENT", 12) / 100) : 0;
+
+  const t = TABLES_.orders, sh = sheetOf_(t), head = headers_(sh);
+  requireCols_(head, t);
+  const used = {}; if (sh.getLastRow() > 1) sh.getRange(2, head.indexOf("OrderID") + 1, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { used[String(r[0])] = true; });
+  let id; do { id = "TIE-" + Math.floor(100000 + Math.random() * 900000); } while (used[id]);
+
+  const order = { OrderID: id, Date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm"),
+    CustomerName: name, Phone: phone, WhatsApp: phone, Address: address, District: district, PaymentMethod: pay,
+    ItemsJSON: JSON.stringify(lines), CourierName: courier.Name, CourierFee: courierFee, CouponCode: code, Discount: discount,
+    KokoSurcharge: surcharge, KokoFee: kokoFee, Total: total, AdditionalCost: 0, TrackingNumber: "", Status: ORDER_STATUSES_[0] };
+  writeRows_(sh, t, head, sh.getLastRow() + 1, [order]);
+  return json_({ ok: true, order: order });
+}
+
+/* ---------- password (kept in Script properties; no lockout) ---------- */
 function checkPassword_(given) {
-  const real = PropertiesService.getScriptProperties().getProperty("ADMIN_PASS");
-  if (!real) throw new Error("ADMIN_PASS is not set. Add it in Project Settings -> Script properties.");
-  const cache = CacheService.getScriptCache(), key = "bad_tries", tries = Number(cache.get(key) || 0);
-  if (tries >= 5) throw new Error("Too many wrong password attempts. Try again in 15 minutes.");
-  if (String(given || "") !== real) { cache.put(key, String(tries + 1), 900); throw new Error("Wrong password"); }
-  if (tries) cache.remove(key);
+  const real = PropertiesService.getScriptProperties().getProperty("ADMIN_PASS") || DEFAULT_ADMIN_PASS;
+  if (String(given || "") !== real) throw new Error("Wrong password");
 }
 
 /* ---------- reading ---------- */
@@ -206,11 +493,10 @@ function parseImages_(v) {
   return s.split(/[\n|]+/).map(function (x) { return x.trim(); }).filter(Boolean);
 }
 
-/* ---------- writing (generic tables: replace everything, keep any extra columns' headers) ---------- */
+/* ---------- writing (generic tables: replace everything, keep the header row) ---------- */
 function writeTable_(key, rows) {
-  const t = TABLES_[key], ss = SpreadsheetApp.getActive();
-  const sh = ss.getSheetByName(t.sheet) || ss.insertSheet(t.sheet);
-  const head = ensureHeaders_(sh, t);
+  const t = TABLES_[key], sh = sheetOf_(t), head = headers_(sh);
+  requireCols_(head, t);
   rows = cleanRows_(key, rows);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   if (rows.length) writeRows_(sh, t, head, 2, rows);
@@ -248,7 +534,8 @@ function writeRows_(sh, t, head, startRow, rows) {
 
 /* ---------- one item: insert or update ---------- */
 function upsertRow_(key, row) {
-  const t = TABLES_[key], sh = SpreadsheetApp.getActive().getSheetByName(t.sheet), head = ensureHeaders_(sh, t);
+  const t = TABLES_[key], sh = sheetOf_(t), head = headers_(sh);
+  requireCols_(head, t);
   const idCol = head.indexOf("ID") + 1, last = sh.getLastRow();
   let at = 0;
   if (last > 1) {
@@ -256,6 +543,7 @@ function upsertRow_(key, row) {
     for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(row.ID)) { at = i + 2; break; }
   }
   writeRows_(sh, t, head, at || last + 1, [serialiseItem_(row)]);
+  return at || last + 1;
 }
 // serialiseItem_(): converts an item's Images and SubVariants lists into JSON text so they fit in one cell.
 function serialiseItem_(it) {
@@ -274,7 +562,6 @@ function nextId_(rows) {
 // saveItem_(): adds a new item or updates an existing one: creates/renames its Drive folder, uploads new photos
 // // into it, then writes the row to the Items tab and returns the saved item + the full list.
 function saveItem_(inp) {
-  ensureSheets_();
   const rows = readTable_("items");
   const name = String(inp.Name || "").trim();
   if (!name) throw new Error("Item name is required");
@@ -288,14 +575,30 @@ function saveItem_(inp) {
   const item = Object.assign({}, old || {}, inp, { ID: id, Name: name });
   const saved = prepareItem_(item, folder, isNew);                 // uploads photos, fills ImageURL / FolderID
   upsertRow_("items", saved);
-  return json_({ ok: true, item: saved, items: readTable_("items"), isNew: isNew });
+  const proof = verifyItemSaved_(saved);               // read the row back from the Sheet: it must really be there
+  return json_({ ok: true, item: proof, items: readTable_("items"), isNew: isNew });
+}
+
+// verifyItemSaved_(): reads the item back from the Sheet and checks the important values match what we meant to save.
+// Returns the row as the Sheet now holds it; throws if it is missing or different (so the admin never sees a false "saved").
+function verifyItemSaved_(saved) {
+  SpreadsheetApp.flush();
+  const row = readTable_("items").filter(function (r) { return String(r.ID) === String(saved.ID); })[0];
+  if (!row) throw new Error("The item was NOT saved to the Google Sheet. Please try again.");
+  const bad = [];
+  if (String(row.Name) !== String(saved.Name)) bad.push("Name");
+  ["Price", "Cost", "Weight_g", "Stock"].forEach(function (k) { if ((Number(row[k]) || 0) !== (Number(saved[k]) || 0)) bad.push(k); });
+  if (JSON.stringify(row.Images || []) !== JSON.stringify(parseImages_(saved.Images))) bad.push("Images");
+  if (String(row.SubVariants || "[]") !== String(saved.SubVariants || "[]")) bad.push("SubVariants");
+  if (bad.length) throw new Error("The Sheet did not keep these values: " + bad.join(", ") + ". Please try again.");
+  return row;
 }
 
 // deleteItem_(): removes the item row from the Items tab and moves its Drive folder to the bin (restorable).
 function deleteItem_(id) {
-  const t = TABLES_.items, sh = SpreadsheetApp.getActive().getSheetByName(t.sheet);
-  if (!sh || sh.getLastRow() < 2) throw new Error("Item not found");
-  const head = ensureHeaders_(sh, t), idCol = head.indexOf("ID"), fCol = head.indexOf("FolderID");
+  const sh = sheetOf_(TABLES_.items);
+  if (sh.getLastRow() < 2) throw new Error("Item not found");
+  const head = headers_(sh), idCol = head.indexOf("ID"), fCol = head.indexOf("FolderID");
   const v = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getValues();
   for (let i = 0; i < v.length; i++) {
     if (String(v[i][idCol]) !== id) continue;
@@ -419,10 +722,10 @@ function renameCategory_(from, to) {
   if (row) row.Value = JSON.stringify(out); else rows.push({ Key: "CATEGORIES", Value: JSON.stringify(out) });
   writeTable_("config", rows);
 
-  const t = TABLES_.items, sh = SpreadsheetApp.getActive().getSheetByName(t.sheet);
+  const sh = SpreadsheetApp.getActive().getSheetByName(TABLES_.items.sheet);
   let changed = 0;
   if (sh && sh.getLastRow() > 1) {
-    const head = ensureHeaders_(sh, t), col = head.indexOf("Category") + 1;
+    const head = headers_(sh), col = head.indexOf("Category") + 1;
     const rng = sh.getRange(2, col, sh.getLastRow() - 1, 1), vals = rng.getValues();
     vals.forEach(function (v) { if (String(v[0]).trim() === from) { v[0] = to; changed++; } });
     if (changed) rng.setValues(vals);
@@ -432,9 +735,9 @@ function renameCategory_(from, to) {
 
 /* ---------- orders (only these 3 fields can be changed from the admin) ---------- */
 function findOrderRow_(id) {
-  const t = TABLES_.orders, sh = SpreadsheetApp.getActive().getSheetByName(t.sheet);
-  if (!sh || sh.getLastRow() < 2) throw new Error("Order not found");
-  const head = ensureHeaders_(sh, t), idc = head.indexOf("OrderID") + 1;
+  const sh = sheetOf_(TABLES_.orders);
+  if (sh.getLastRow() < 2) throw new Error("Order not found");
+  const head = headers_(sh), idc = head.indexOf("OrderID") + 1;
   const ids = sh.getRange(2, idc, sh.getLastRow() - 1, 1).getValues();
   for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) return { sh: sh, head: head, row: i + 2 };
   throw new Error("Order not found");
@@ -442,7 +745,7 @@ function findOrderRow_(id) {
 // updateOrder_(): changes ONLY Status, AdditionalCost or TrackingNumber of one order (nothing else can be edited).
 function updateOrder_(id, f) {
   const o = findOrderRow_(id), put = function (name, v) { o.sh.getRange(o.row, o.head.indexOf(name) + 1).setValue(v); };
-  if (f.Status !== undefined) { f.Status = String(f.Status).trim(); if (ORDER_STATUSES_.indexOf(f.Status) === -1) throw new Error("Unknown status"); put("Status", f.Status); }
+  if (f.Status !== undefined) { if (ORDER_STATUSES_.indexOf(f.Status) === -1) throw new Error("Unknown status"); put("Status", f.Status); }
   if (f.AdditionalCost !== undefined) put("AdditionalCost", Math.max(0, Number(f.AdditionalCost) || 0));
   if (f.TrackingNumber !== undefined) { const c = o.sh.getRange(o.row, o.head.indexOf("TrackingNumber") + 1); c.setNumberFormat("@"); c.setValue(String(f.TrackingNumber).slice(0, 100)); }
   return json_({ ok: true });
